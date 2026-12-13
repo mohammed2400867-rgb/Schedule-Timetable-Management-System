@@ -1,0 +1,17 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct access to internal directories and sensitive files
+    RewriteRule ^(config|controllers|middleware|models|routes|views)(/|$) - [F,L,NC]
+    RewriteRule ^(\.env|\.env\.example|\.gitignore|seed\.php|README\.md)$ - [F,L,NC]
+
+    # Serve existing static files (public/css/*, public/js/*) directly
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Route everything else through index.php
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
