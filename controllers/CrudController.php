@@ -12,11 +12,9 @@ class CrudController
         AuthMiddleware::jsonResponse(['ok' => true, 'items' => $items]);
     }
 
-    public static function create(string $modelClass, array $config): void
+    private static function extractPayload(array $config, array $body): array
     {
-        $body = AuthMiddleware::readJsonBody();
         $payload = [];
-
         foreach ($config['fields'] as $f) {
             $name = $f['name'];
             $raw = $body[$name] ?? '';
@@ -36,11 +34,27 @@ class CrudController
                 AuthMiddleware::jsonResponse(['ok' => false, 'msg' => $errMsg], 400);
             }
         }
+        return $payload;
+    }
 
+    public static function create(string $modelClass, array $config, ?array $admin = null): void
+    {
+        $body    = AuthMiddleware::readJsonBody();
+        $payload = self::extractPayload($config, $body);
         $created = $modelClass::create($payload);
 
         if (!empty($config['afterCreate'])) {
             $config['afterCreate']($created, $payload);
+        }
+
+        if ($admin) {
+            AuditLog::record(
+                $admin,
+                'create_' . strtolower($config['entityName']),
+                strtolower($config['entityName']),
+                $created['id'] ?? '',
+                "Created {$config['entityName']}: " . json_encode($payload, JSON_UNESCAPED_UNICODE)
+            );
         }
 
         AuthMiddleware::jsonResponse([
@@ -50,12 +64,51 @@ class CrudController
         ], 201);
     }
 
-    public static function remove(string $modelClass, string $entityName, string $id): void
+    public static function update(string $modelClass, array $config, string $id, ?array $admin = null): void
+    {
+        $existing = $modelClass::findById($id);
+        if (!$existing) {
+            AuthMiddleware::jsonResponse(['ok' => false, 'msg' => "{$config['entityName']} not found."], 404);
+        }
+
+        $body    = AuthMiddleware::readJsonBody();
+        $payload = self::extractPayload($config, $body);
+        $updated = $modelClass::updateById($id, $payload);
+
+        if ($admin) {
+            AuditLog::record(
+                $admin,
+                'update_' . strtolower($config['entityName']),
+                strtolower($config['entityName']),
+                $id,
+                "Updated {$config['entityName']} #{$id}: " . json_encode($payload, JSON_UNESCAPED_UNICODE)
+            );
+        }
+
+        AuthMiddleware::jsonResponse([
+            'ok'   => true,
+            'item' => $updated,
+            'msg'  => "{$config['entityName']} updated successfully.",
+        ]);
+    }
+
+    public static function remove(string $modelClass, string $entityName, string $id, ?array $admin = null): void
     {
         $deleted = $modelClass::deleteById($id);
         if (!$deleted) {
             AuthMiddleware::jsonResponse(['ok' => false, 'msg' => "{$entityName} not found."], 404);
         }
+
+        if ($admin) {
+            AuditLog::record(
+                $admin,
+                'delete_' . strtolower($entityName),
+                strtolower($entityName),
+                $id,
+                "Deleted {$entityName} #{$id}"
+            );
+        }
+
         AuthMiddleware::jsonResponse(['ok' => true, 'msg' => "{$entityName} deleted successfully."]);
     }
 }

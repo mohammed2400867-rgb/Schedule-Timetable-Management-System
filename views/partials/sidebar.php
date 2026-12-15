@@ -4,7 +4,8 @@
   $unreadBadge = (int) ($unreadMessageCount ?? 0);
   $allNav = [
     ['icon' => '🏠', 'label' => 'Dashboard',     'href' => url('/home'),          'key' => 'home',          'section' => 'Main'],
-    ['icon' => '🏛️', 'label' => 'Faculties',     'href' => url('/faculties'),     'key' => 'faculties',     'section' => 'Manage'],
+    ['icon' => '👥', 'label' => 'Users',         'href' => url('/users'),         'key' => 'users',         'section' => 'Manage'],
+    ['icon' => '🏛️', 'label' => 'Faculties',     'href' => url('/faculties'),     'key' => 'faculties'],
     ['icon' => '📚', 'label' => 'Courses',       'href' => url('/courses'),       'key' => 'courses'],
     ['icon' => '👤', 'label' => 'Instructors',   'href' => url('/instructors'),   'key' => 'instructors'],
     ['icon' => '🚪', 'label' => 'Rooms',         'href' => url('/rooms'),         'key' => 'rooms'],
@@ -14,6 +15,7 @@
     ['icon' => '📋', 'label' => 'Schedule List', 'href' => url('/schedule-list'), 'key' => 'schedule-list', 'section' => 'View'],
     ['icon' => '📅', 'label' => 'Timetable',     'href' => url('/timetable'),     'key' => 'timetable'],
     ['icon' => '✉️', 'label' => 'Messages',      'href' => url('/messages'),      'key' => 'messages',      'section' => 'Communication'],
+    ['icon' => '📜', 'label' => 'Audit Log',     'href' => url('/audit-log'),     'key' => 'audit-log',     'section' => 'Security'],
   ];
   $navItems = array_filter($allNav, fn($i) => in_array($i['key'], $meta['navKeys'], true));
   $roleColors = [

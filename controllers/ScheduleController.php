@@ -207,6 +207,7 @@ class ScheduleController
         $payload['createdBy'] = $user['id'];
 
         $schedule = Schedule::create($payload);
+        AuditLog::record($user, 'create_schedule', 'schedule', $schedule['id'], "Scheduled {$schedule['course']} with {$schedule['instructor']} on {$schedule['day']} {$schedule['startTime']}–{$schedule['endTime']} in {$schedule['room']}");
 
         AuthMiddleware::jsonResponse([
             'ok'   => true,
@@ -225,6 +226,7 @@ class ScheduleController
         $body = AuthMiddleware::readJsonBody();
         $payload = self::validateAndBuildPayload($body, (int) $existing['id']);
         $updated = Schedule::updateById($existing['id'], $payload);
+        AuditLog::record($user, 'update_schedule', 'schedule', $updated['id'], "Updated schedule #{$updated['id']} ({$updated['course']}, {$updated['day']} {$updated['startTime']}–{$updated['endTime']})");
 
         AuthMiddleware::jsonResponse([
             'ok'   => true,
@@ -241,6 +243,7 @@ class ScheduleController
         }
 
         Schedule::deleteById($existing['id']);
+        AuditLog::record($user, 'delete_schedule', 'schedule', $existing['id'], "Deleted schedule #{$existing['id']} ({$existing['course']}, {$existing['instructor']})");
         AuthMiddleware::jsonResponse(['ok' => true, 'msg' => 'Schedule deleted.']);
     }
 }

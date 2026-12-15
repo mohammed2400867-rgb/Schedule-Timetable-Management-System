@@ -96,6 +96,8 @@ class MessageController
             'body'       => $msgBody,
         ]);
 
+        AuditLog::record($user, 'send_message', 'message', $created['id'], "Sent message to {$targetUser['name']}: {$subject}");
+
         AuthMiddleware::jsonResponse([
             'ok'   => true,
             'item' => $created,

@@ -11,7 +11,8 @@
       <h1><?= e((string) ($status ?? 404)) ?> — <?= e($title ?? 'Error') ?></h1>
       <p><?= e($message ?? 'Something went wrong.') ?></p>
     </div>
-    <a href="<?= e(url('/')) ?>" class="btn btn-primary btn-block" style="justify-content:center;">← Back to Home</a>
+    <?php $backHref = !empty($user) ? AuthMiddleware::defaultHomeFor($user['role']) : url('/'); ?>
+    <a href="<?= e($backHref) ?>" class="btn btn-primary btn-block" style="justify-content:center;">← Back to Home</a>
   </div>
 </div>
 </body>

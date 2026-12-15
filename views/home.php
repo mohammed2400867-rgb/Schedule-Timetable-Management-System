@@ -155,12 +155,14 @@
     <div style="margin-top:1.5rem;">
       <h2 class="page-subtitle" style="font-size:0.8rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:0.75rem;">QUICK LINKS — Manage Data</h2>
       <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
+        <a href="<?= e(url('/users')) ?>"       class="btn btn-secondary">👥 Users</a>
         <a href="<?= e(url('/faculties')) ?>"   class="btn btn-secondary">🏛️ Faculties</a>
         <a href="<?= e(url('/courses')) ?>"     class="btn btn-secondary">📚 Courses</a>
         <a href="<?= e(url('/instructors')) ?>" class="btn btn-secondary">👤 Instructors</a>
         <a href="<?= e(url('/buildings')) ?>"   class="btn btn-secondary">🏢 Buildings</a>
         <a href="<?= e(url('/rooms')) ?>"       class="btn btn-secondary">🚪 Rooms</a>
         <a href="<?= e(url('/messages')) ?>"    class="btn btn-secondary">✉️ Messages</a>
+        <a href="<?= e(url('/audit-log')) ?>"   class="btn btn-secondary">📜 Audit Log</a>
       </div>
     </div>
 

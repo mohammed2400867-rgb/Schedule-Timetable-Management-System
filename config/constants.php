@@ -14,8 +14,8 @@ define('ROLE_META', [
         'label'   => 'Administrator',
         'emoji'   => '🛡️',
         'navKeys' => [
-            'home', 'faculties', 'courses', 'instructors',
-            'rooms', 'buildings', 'schedule-list', 'timetable', 'messages',
+            'home', 'users', 'faculties', 'courses', 'instructors',
+            'rooms', 'buildings', 'schedule-list', 'timetable', 'messages', 'audit-log',
         ],
     ],
     'Instructor' => [

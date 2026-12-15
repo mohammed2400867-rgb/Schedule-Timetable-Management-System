@@ -163,4 +163,22 @@ class PageController
             'instructors' => Instructor::findAllWithAccountStatus(),
         ]);
     }
+
+    public static function usersPage(): void
+    {
+        self::render('users', [
+            'title'      => 'Users & Approvals — Schedule Timetable Management System',
+            'activePage' => 'users',
+            'faculties'  => Faculty::findAll(),
+        ]);
+    }
+
+    public static function auditLogPage(): void
+    {
+        self::render('audit-log', [
+            'title'      => 'Audit Log — Schedule Timetable Management System',
+            'activePage' => 'audit-log',
+            'logs'       => AuditLog::findRecent(200),
+        ]);
+    }
 }

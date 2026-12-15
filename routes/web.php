@@ -34,14 +34,20 @@ function handleCrudRoute(string $method, ?string $id, string $modelClass, array 
     }
 
     if ($method === 'POST' && $id === null) {
-        AuthMiddleware::requireRoleApi(ROLES['ADMIN']);
-        CrudController::create($modelClass, $config);
+        $admin = AuthMiddleware::requireAdmin();
+        CrudController::create($modelClass, $config, $admin);
+        return;
+    }
+
+    if (($method === 'PUT' || $method === 'PATCH') && $id !== null) {
+        $admin = AuthMiddleware::requireAdmin();
+        CrudController::update($modelClass, $config, $id, $admin);
         return;
     }
 
     if ($method === 'DELETE' && $id !== null) {
-        AuthMiddleware::requireRoleApi(ROLES['ADMIN']);
-        CrudController::remove($modelClass, $config['entityName'], $id);
+        $admin = AuthMiddleware::requireAdmin();
+        CrudController::remove($modelClass, $config['entityName'], $id, $admin);
         return;
     }
 
@@ -154,6 +160,49 @@ function dispatchRequest(): void
         if (preg_match('#^/api/messages/([^/]+)/read$#', $path, $m) && ($method === 'PATCH' || $method === 'POST')) {
             $user = AuthMiddleware::requireRoleApi(ROLES['INSTRUCTOR']);
             MessageController::markRead($user, $m[1]);
+            return;
+        }
+
+        // ── Admin Users & Audit Log APIs ──────────────────────────────────
+        if ($path === '/api/users' && $method === 'GET') {
+            AuthMiddleware::requireAdmin();
+            UserController::list();
+            return;
+        }
+
+        if ($path === '/api/users/admin' && $method === 'POST') {
+            $admin = AuthMiddleware::requireAdmin();
+            UserController::createAdmin($admin);
+            return;
+        }
+
+        if (preg_match('#^/api/users/([^/]+)/status$#', $path, $m) && ($method === 'PATCH' || $method === 'POST')) {
+            $admin = AuthMiddleware::requireAdmin();
+            UserController::updateStatus($admin, $m[1]);
+            return;
+        }
+
+        if (preg_match('#^/api/users/([^/]+)/reset-password$#', $path, $m) && $method === 'POST') {
+            $admin = AuthMiddleware::requireAdmin();
+            UserController::resetPassword($admin, $m[1]);
+            return;
+        }
+
+        if (preg_match('#^/api/users/([^/]+)/academic$#', $path, $m) && ($method === 'PATCH' || $method === 'PUT' || $method === 'POST')) {
+            $admin = AuthMiddleware::requireAdmin();
+            UserController::updateAcademic($admin, $m[1]);
+            return;
+        }
+
+        if (preg_match('#^/api/users/([^/]+)$#', $path, $m) && $method === 'DELETE') {
+            $admin = AuthMiddleware::requireAdmin();
+            UserController::remove($admin, $m[1]);
+            return;
+        }
+
+        if ($path === '/api/audit-log' && $method === 'GET') {
+            AuthMiddleware::requireAdmin();
+            AuthMiddleware::jsonResponse(['ok' => true, 'items' => AuditLog::findRecent(200)]);
             return;
         }
 
@@ -335,8 +384,18 @@ function dispatchRequest(): void
             exit;
 
         case '/home':
-            AuthMiddleware::requireRolePage(ROLES['ADMIN']);
+            AuthMiddleware::requireAdminPage();
             PageController::homePage();
+            break;
+
+        case '/users':
+            AuthMiddleware::requireAdminPage();
+            PageController::usersPage();
+            break;
+
+        case '/audit-log':
+            AuthMiddleware::requireAdminPage();
+            PageController::auditLogPage();
             break;
 
         case '/student-home':
@@ -345,29 +404,29 @@ function dispatchRequest(): void
             break;
 
         case '/faculties':
-            AuthMiddleware::requireRolePage(ROLES['ADMIN']);
+            AuthMiddleware::requireAdminPage();
             PageController::facultiesPage();
             break;
 
         case '/courses':
         case '/subjects': // legacy route
-            AuthMiddleware::requireRolePage(ROLES['ADMIN']);
+            AuthMiddleware::requireAdminPage();
             PageController::coursesPage();
             break;
 
         case '/instructors':
         case '/faculty': // legacy route
-            AuthMiddleware::requireRolePage(ROLES['ADMIN']);
+            AuthMiddleware::requireAdminPage();
             PageController::instructorsPage();
             break;
 
         case '/rooms':
-            AuthMiddleware::requireRolePage(ROLES['ADMIN']);
+            AuthMiddleware::requireAdminPage();
             PageController::roomsPage();
             break;
 
         case '/buildings':
-            AuthMiddleware::requireRolePage(ROLES['ADMIN']);
+            AuthMiddleware::requireAdminPage();
             PageController::buildingsPage();
             break;
 

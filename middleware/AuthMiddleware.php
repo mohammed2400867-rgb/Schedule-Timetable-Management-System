@@ -111,8 +111,11 @@ class AuthMiddleware
     {
         $user = self::requireAuthPage();
         if (!in_array($user['role'], $roles, true)) {
-            header('Location: ' . self::defaultHomeFor($user['role']));
-            exit;
+            PageController::render('error', [
+                'title'   => 'Access Denied',
+                'status'  => 403,
+                'message' => 'You do not have permission to access this page.',
+            ], 403);
         }
         return $user;
     }
@@ -145,13 +148,7 @@ class AuthMiddleware
 
     public static function requireAdminPage(): array
     {
-        $user = self::requireAuthPage();
-        if ($user['role'] !== ROLES['ADMIN']) {
-            http_response_code(403);
-            header('Location: ' . self::defaultHomeFor($user['role']));
-            exit;
-        }
-        return $user;
+        return self::requireRolePage(ROLES['ADMIN']);
     }
 
     public static function jsonResponse(array $payload, int $status = 200): void

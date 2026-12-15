@@ -101,6 +101,26 @@ abstract class BaseModel
         $stmt->execute($values);
     }
 
+    public static function updateById($id, array $data): ?array
+    {
+        $numId = self::parseId($id);
+        if (!$numId) {
+            return null;
+        }
+        $table = static::$table;
+        $cols = static::$columns;
+        $src = static::toDb($data);
+
+        $sets = implode(', ', array_map(fn($c) => "`{$c}` = ?", $cols));
+        $values = array_map(fn($c) => $src[$c] ?? '', $cols);
+        $values[] = $numId;
+
+        $stmt = db()->prepare("UPDATE `{$table}` SET {$sets} WHERE id = ?");
+        $stmt->execute($values);
+
+        return static::findById($numId);
+    }
+
     public static function deleteById($id): bool
     {
         $numId = self::parseId($id);
