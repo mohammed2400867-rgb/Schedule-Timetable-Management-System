@@ -30,7 +30,6 @@ class AuthController
         $body = AuthMiddleware::readJsonBody();
         $identifier = trim((string) ($body['identifier'] ?? ''));
         $password = (string) ($body['password'] ?? '');
-        $expectedRole = $body['expectedRole'] ?? null;
 
         if ($identifier === '' || $password === '') {
             AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Email/username and password are required.'], 400);
@@ -38,26 +37,21 @@ class AuthController
 
         $user = User::findByEmailOrUsername($identifier, true);
         if (!$user || !User::comparePassword($password, $user['password'])) {
-            AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Incorrect email/username or password.'], 401);
-        }
-
-        if ($expectedRole) {
-            $norm = self::normalizeRole((string) $expectedRole);
-            if ($norm && $user['role'] !== $norm) {
-                AuthMiddleware::jsonResponse([
-                    'ok'  => false,
-                    'msg' => "This account is registered as {$user['role']}, not {$norm}. Please select the correct role.",
-                ], 403);
-            }
+            AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Invalid email/username or password.'], 401);
         }
 
         unset($user['password']);
         AuthMiddleware::setLoggedInUser($user);
 
+        $redirect = $user['role'] === ROLES['STUDENT']
+            ? '/student-home'
+            : ($user['role'] === ROLES['INSTRUCTOR'] ? '/my-schedule' : '/home');
+
         AuthMiddleware::jsonResponse([
-            'ok'   => true,
-            'role' => $user['role'],
-            'user' => $user,
+            'ok'       => true,
+            'role'     => $user['role'],
+            'redirect' => $redirect,
+            'user'     => $user,
         ]);
     }
 

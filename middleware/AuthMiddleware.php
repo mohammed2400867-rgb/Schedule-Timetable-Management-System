@@ -50,6 +50,7 @@ class AuthMiddleware
         self::startSession();
         session_regenerate_id(true);
         $_SESSION['user_id'] = $user['id'];
+        $_SESSION['role']    = $user['role'];
         self::$cachedUser = $user;
         self::$loaded = true;
     }
