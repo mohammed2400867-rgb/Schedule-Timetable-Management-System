@@ -119,14 +119,14 @@ class AuthController
         $facultyProfileId = null;
         if ($role === ROLES['INSTRUCTOR']) {
             $prog = PROGRAMS[$department] ?? null;
-            $facultyDoc = Faculty::create([
+            $instructorDoc = Instructor::create([
                 'name'        => $name !== '' ? $name : $username,
                 'designation' => $designation,
                 'department'  => $department,
                 'email'       => $email,
                 'icon'        => $prog ? $prog['icon'] : '🧑‍🏫',
             ]);
-            $facultyProfileId = $facultyDoc['id'];
+            $facultyProfileId = $instructorDoc['id'];
         }
 
         $user = User::create([

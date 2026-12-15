@@ -1,6 +1,6 @@
 <?php
 /**
- * XAMPP MySQL (PDO) connection and automatic database/table initialization.
+ * XAMPP MySQL (PDO) connection and automatic database/table initialization & migration.
  */
 
 function loadEnv(string $path): void
@@ -33,6 +33,24 @@ function envVal(string $key, string $default = ''): string
     return $_ENV[$key] ?? getenv($key) ?: $default;
 }
 
+function executeSqlFile(PDO $pdo, string $sqlFile): void
+{
+    if (!is_file($sqlFile)) {
+        return;
+    }
+    $rawSql = file_get_contents($sqlFile);
+    $rawSql = preg_replace('/^--.*$/m', '', $rawSql);
+    $rawSql = preg_replace('/CREATE\s+DATABASE[\s\S]*?;/i', '', $rawSql);
+    $rawSql = preg_replace('/USE\s+`?schedms`?;/i', '', $rawSql);
+
+    $statements = array_filter(array_map('trim', explode(';', $rawSql)));
+    foreach ($statements as $stmt) {
+        if ($stmt !== '') {
+            $pdo->exec($stmt);
+        }
+    }
+}
+
 function db(): PDO
 {
     static $pdo = null;
@@ -52,29 +70,20 @@ function db(): PDO
         PDO::ATTR_EMULATE_PREPARES   => false,
     ];
 
-    // Connect to MySQL server first so we can auto-create the database and tables if needed
     $bootstrap = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, $options);
     $bootstrap->exec(
         "CREATE DATABASE IF NOT EXISTS `{$dbName}` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
     );
     $bootstrap->exec("USE `{$dbName}`");
 
-    // Auto-create tables from config/schedms.sql if they don't exist yet
-    $check = $bootstrap->query("SHOW TABLES LIKE 'schedules'")->fetch();
-    if (!$check) {
-        $sqlFile = __DIR__ . '/schedms.sql';
-        if (is_file($sqlFile)) {
-            $rawSql = file_get_contents($sqlFile);
-            $rawSql = preg_replace('/^--.*$/m', '', $rawSql);
-            $rawSql = preg_replace('/CREATE\s+DATABASE[\s\S]*?;/i', '', $rawSql);
-            $rawSql = preg_replace('/USE\s+`?schedms`?;/i', '', $rawSql);
-
-            $statements = array_filter(array_map('trim', explode(';', $rawSql)));
-            foreach ($statements as $stmt) {
-                if ($stmt !== '') {
-                    $bootstrap->exec($stmt);
-                }
-            }
+    $hasSchedules = (bool) $bootstrap->query("SHOW TABLES LIKE 'schedules'")->fetch();
+    if (!$hasSchedules) {
+        executeSqlFile($bootstrap, __DIR__ . '/schedms.sql');
+    } else {
+        // Auto-migrate v1 schema (`subjects` table present) to v2 schema
+        $hasLegacySubjects = (bool) $bootstrap->query("SHOW TABLES LIKE 'subjects'")->fetch();
+        if ($hasLegacySubjects) {
+            executeSqlFile($bootstrap, __DIR__ . '/migration_v2.sql');
         }
     }
 

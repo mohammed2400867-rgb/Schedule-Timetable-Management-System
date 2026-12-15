@@ -4,23 +4,24 @@
  * Pure PHP + XAMPP MySQL MVC entrypoint.
  */
 
-require_once __DIR__ . '/config/constants.php';
 require_once __DIR__ . '/config/db.php';
+require_once __DIR__ . '/config/constants.php';
 
 require_once __DIR__ . '/models/BaseModel.php';
 require_once __DIR__ . '/models/User.php';
-require_once __DIR__ . '/models/Subject.php';
 require_once __DIR__ . '/models/Faculty.php';
 require_once __DIR__ . '/models/Course.php';
+require_once __DIR__ . '/models/Instructor.php';
 require_once __DIR__ . '/models/Room.php';
 require_once __DIR__ . '/models/Building.php';
-require_once __DIR__ . '/models/TimeSlot.php';
 require_once __DIR__ . '/models/Schedule.php';
+require_once __DIR__ . '/models/Message.php';
 
 require_once __DIR__ . '/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/CrudController.php';
 require_once __DIR__ . '/controllers/ScheduleController.php';
+require_once __DIR__ . '/controllers/MessageController.php';
 require_once __DIR__ . '/controllers/PageController.php';
 require_once __DIR__ . '/routes/web.php';
 require_once __DIR__ . '/seed.php';

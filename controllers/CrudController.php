@@ -2,9 +2,13 @@
 
 class CrudController
 {
-    public static function list(string $modelClass): void
+    public static function list(string $modelClass, array $config = []): void
     {
-        $items = $modelClass::findAll();
+        if (!empty($config['listFn'])) {
+            $items = $config['listFn']();
+        } else {
+            $items = $modelClass::findAll();
+        }
         AuthMiddleware::jsonResponse(['ok' => true, 'items' => $items]);
     }
 
@@ -34,6 +38,11 @@ class CrudController
         }
 
         $created = $modelClass::create($payload);
+
+        if (!empty($config['afterCreate'])) {
+            $config['afterCreate']($created, $payload);
+        }
+
         AuthMiddleware::jsonResponse([
             'ok'   => true,
             'item' => $created,

@@ -346,7 +346,7 @@
 </div>
 
 <?php require __DIR__ . '/partials/scripts.php'; ?>
-<script src="<?= e(url('/public/js/register.js')) ?>"></script>
+<script src="<?= e(assetUrl('/public/js/register.js')) ?>"></script>
 
 </body>
 </html>

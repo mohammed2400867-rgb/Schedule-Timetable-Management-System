@@ -86,4 +86,4 @@ const DESIGNATIONS = [
 ];
 
 const DEPARTMENTS = Object.keys(PROGRAMS);
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];

@@ -79,6 +79,17 @@ class User
         return $row ? self::mapUser($row, $includePassword) : null;
     }
 
+    public static function findByFacultyProfileId($instructorId): ?array
+    {
+        if (!is_numeric($instructorId) || (int) $instructorId <= 0) {
+            return null;
+        }
+        $stmt = db()->prepare('SELECT * FROM `users` WHERE faculty_profile_id = ? AND role = "Instructor" LIMIT 1');
+        $stmt->execute([(int) $instructorId]);
+        $row = $stmt->fetch();
+        return $row ? self::mapUser($row) : null;
+    }
+
     public static function create(array $data): array
     {
         $hashed = password_hash($data['password'], PASSWORD_BCRYPT);

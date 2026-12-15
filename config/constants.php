@@ -14,14 +14,14 @@ define('ROLE_META', [
         'label'   => 'Administrator',
         'emoji'   => '🛡️',
         'navKeys' => [
-            'home', 'subjects', 'faculty', 'courses',
-            'rooms', 'buildings', 'times', 'schedule-list', 'timetable',
+            'home', 'faculties', 'courses', 'instructors',
+            'rooms', 'buildings', 'schedule-list', 'timetable', 'messages',
         ],
     ],
     'Instructor' => [
         'label'   => 'Instructor',
         'emoji'   => '🧑‍🏫',
-        'navKeys' => ['home', 'schedule-list', 'timetable'],
+        'navKeys' => ['my-schedule', 'timetable', 'messages'],
     ],
     'Student' => [
         'label'   => 'Student',
@@ -123,7 +123,12 @@ define('INSTRUCTOR_DEPARTMENTS', array_merge(DEPARTMENTS, [
     'Biology',
 ]));
 
-define('DAYS', ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']);
+// Working days: Sunday through Thursday (Friday & Saturday are holidays)
+define('DAYS', ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday']);
+
+// Configurable university operating hours (7:00 AM to 6:00 PM)
+define('UNI_START_TIME', function_exists('envVal') ? envVal('UNI_START_TIME', '07:00') : '07:00');
+define('UNI_END_TIME',   function_exists('envVal') ? envVal('UNI_END_TIME', '18:00')   : '18:00');
 
 function baseUrl(): string
 {
@@ -139,6 +144,14 @@ function url(string $path = '/'): string
 {
     $clean = '/' . ltrim($path, '/');
     return baseUrl() . ($clean === '/' ? '/' : $clean);
+}
+
+function assetUrl(string $path): string
+{
+    $clean = '/' . ltrim($path, '/');
+    $fullPath = dirname(__DIR__) . str_replace('/', DIRECTORY_SEPARATOR, $clean);
+    $ver = is_file($fullPath) ? (string) filemtime($fullPath) : '1';
+    return url($clean) . '?v=' . $ver;
 }
 
 function e($value): string

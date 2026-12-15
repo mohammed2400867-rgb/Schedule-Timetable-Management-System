@@ -44,7 +44,10 @@ async function handleLogin(e) {
   const result = await auth.login(identifier, pwd, selectedRole);
 
   if (result.ok) {
-    window.location.href = appUrl(result.role === ROLES.STUDENT ? '/student-home' : '/home');
+    const dest = result.role === ROLES.STUDENT
+      ? '/student-home'
+      : (result.role === ROLES.INSTRUCTOR ? '/my-schedule' : '/home');
+    window.location.href = appUrl(dest);
   } else {
     showLoginError(result.msg || 'Unable to sign in.');
     btn.innerHTML = `🔐 Sign In as ${ROLE_LABELS[selectedRole]}`;

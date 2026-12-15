@@ -155,7 +155,7 @@ async function buildInstructorGrid() {
   const grid = document.getElementById('instructor-grid');
   if (!cachedInstructors) {
     grid.innerHTML = `<div class="inst-empty"><span class="spinner"></span> Loading instructors…</div>`;
-    const res = await api.get('/api/faculty');
+    const res = await api.get('/api/instructors');
     cachedInstructors = res.ok ? (res.items || []) : [];
   }
 

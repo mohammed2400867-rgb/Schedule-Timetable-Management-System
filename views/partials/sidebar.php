@@ -1,17 +1,19 @@
 <?php
   $role = $user['role'] ?? ROLES['ADMIN'];
   $meta = ROLE_META[$role] ?? ROLE_META['Admin'];
+  $unreadBadge = (int) ($unreadMessageCount ?? 0);
   $allNav = [
     ['icon' => '🏠', 'label' => 'Dashboard',     'href' => url('/home'),          'key' => 'home',          'section' => 'Main'],
-    ['icon' => '📚', 'label' => 'Subjects',      'href' => url('/subjects'),      'key' => 'subjects',      'section' => 'Manage'],
-    ['icon' => '👤', 'label' => 'Faculty',       'href' => url('/faculty'),       'key' => 'faculty'],
-    ['icon' => '📖', 'label' => 'Courses',       'href' => url('/courses'),       'key' => 'courses'],
+    ['icon' => '🏛️', 'label' => 'Faculties',     'href' => url('/faculties'),     'key' => 'faculties',     'section' => 'Manage'],
+    ['icon' => '📚', 'label' => 'Courses',       'href' => url('/courses'),       'key' => 'courses'],
+    ['icon' => '👤', 'label' => 'Instructors',   'href' => url('/instructors'),   'key' => 'instructors'],
     ['icon' => '🚪', 'label' => 'Rooms',         'href' => url('/rooms'),         'key' => 'rooms'],
     ['icon' => '🏢', 'label' => 'Buildings',     'href' => url('/buildings'),     'key' => 'buildings'],
-    ['icon' => '⏰', 'label' => 'Time Slots',    'href' => url('/times'),         'key' => 'times'],
     ['icon' => '🎓', 'label' => 'My Dashboard',  'href' => url('/student-home'),  'key' => 'student-home',  'section' => 'Student'],
+    ['icon' => '📋', 'label' => 'My Schedule',   'href' => url('/my-schedule'),   'key' => 'my-schedule',   'section' => 'Schedule'],
     ['icon' => '📋', 'label' => 'Schedule List', 'href' => url('/schedule-list'), 'key' => 'schedule-list', 'section' => 'View'],
     ['icon' => '📅', 'label' => 'Timetable',     'href' => url('/timetable'),     'key' => 'timetable'],
+    ['icon' => '✉️', 'label' => 'Messages',      'href' => url('/messages'),      'key' => 'messages',      'section' => 'Communication'],
   ];
   $navItems = array_filter($allNav, fn($i) => in_array($i['key'], $meta['navKeys'], true));
   $roleColors = [
@@ -35,7 +37,15 @@
         <div class="nav-section-label"><?= e($item['section']) ?></div>
       <?php endif; ?>
       <a href="<?= e($item['href']) ?>" class="nav-item <?= ($activePage ?? '') === $item['key'] ? 'active' : '' ?>" id="nav-<?= e($item['key']) ?>">
-        <span class="nav-icon"><?= $item['icon'] ?></span><span><?= e($item['label']) ?></span>
+        <span class="nav-icon"><?= $item['icon'] ?></span>
+        <span style="flex:1;"><?= e($item['label']) ?></span>
+        <?php if ($item['key'] === 'messages' && $role === ROLES['INSTRUCTOR']): ?>
+          <span id="unread-msg-badge"
+                class="<?= $unreadBadge > 0 ? '' : 'hidden' ?>"
+                style="background:var(--danger);color:#fff;font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:99px;min-width:20px;text-align:center;">
+            <?= $unreadBadge ?>
+          </span>
+        <?php endif; ?>
       </a>
     <?php endforeach; ?>
   </nav>

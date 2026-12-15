@@ -97,7 +97,7 @@
 </div>
 
 <?php require __DIR__ . '/partials/scripts.php'; ?>
-<script src="<?= e(url('/public/js/login.js')) ?>"></script>
+<script src="<?= e(assetUrl('/public/js/login.js')) ?>"></script>
 
 </body>
 </html>

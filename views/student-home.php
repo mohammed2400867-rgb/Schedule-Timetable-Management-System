@@ -108,7 +108,7 @@
 <script>
   window.__FACULTY_LIST__ = <?= json_encode($facultyList ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 </script>
-<script src="<?= e(url('/public/js/student-home.js')) ?>"></script>
+<script src="<?= e(assetUrl('/public/js/student-home.js')) ?>"></script>
 
 </body>
 </html>

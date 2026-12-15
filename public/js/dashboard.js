@@ -1,23 +1,31 @@
 /**
- * dashboard.js — Home / Set Schedule page logic backed by /api/schedules.
+ * dashboard.js — Admin Set Schedule page logic backed by /api/schedules, /api/courses, /api/rooms.
  */
 document.addEventListener('DOMContentLoaded', () => {
-  formatTimeSlotLabels();
+  setupCascadingSelects();
   setupScheduleForm();
 });
 
-function formatTimeSlotLabels() {
-  ['start_time', 'end_time'].forEach(selectId => {
-    const el = document.getElementById(selectId);
-    if (!el) return;
-    Array.from(el.options).forEach(opt => {
-      if (!opt.value) return;
-      const parts = opt.textContent.split('–').map(s => s.trim());
-      if (parts.length === 2) {
-        opt.textContent = `${formatTime(parts[0])} – ${formatTime(parts[1])}`;
-      }
-    });
+function setupCascadingSelects() {
+  const facultyEl  = document.getElementById('faculty');
+  const courseEl   = document.getElementById('course');
+  const buildingEl = document.getElementById('building');
+  const roomEl     = document.getElementById('room');
+
+  facultyEl?.addEventListener('change', () => {
+    populateCoursesByFaculty(facultyEl.value, courseEl);
   });
+
+  buildingEl?.addEventListener('change', () => {
+    populateRoomsByBuilding(buildingEl.value, roomEl);
+  });
+
+  if (facultyEl?.value) {
+    populateCoursesByFaculty(facultyEl.value, courseEl);
+  }
+  if (buildingEl?.value) {
+    populateRoomsByBuilding(buildingEl.value, roomEl);
+  }
 }
 
 async function refreshStats() {
@@ -30,13 +38,30 @@ async function refreshStats() {
 }
 
 function setupScheduleForm() {
-  const form = document.getElementById('schedule-form');
-  const submitBtn = document.getElementById('btn-set');
+  const form        = document.getElementById('schedule-form');
+  const submitBtn   = document.getElementById('btn-set');
+  const conflictBox = document.getElementById('schedule-conflict-box');
+  const courseEl    = document.getElementById('course');
+  const roomEl      = document.getElementById('room');
+
+  form?.addEventListener('reset', () => {
+    hideScheduleAlert(conflictBox);
+    setTimeout(() => {
+      populateCoursesByFaculty('', courseEl);
+      populateRoomsByBuilding('', roomEl);
+      ['faculty', 'course', 'instructor', 'day', 'start_time', 'end_time', 'building', 'room']
+        .forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.borderColor = '';
+        });
+    }, 0);
+  });
 
   form?.addEventListener('submit', async e => {
     e.preventDefault();
+    hideScheduleAlert(conflictBox);
 
-    const fields = ['faculty', 'course', 'subject', 'room', 'building', 'start_time', 'end_time', 'day'];
+    const fields = ['faculty', 'course', 'instructor', 'day', 'start_time', 'end_time', 'building', 'room'];
     const data   = {};
     let valid = true;
 
@@ -58,12 +83,24 @@ function setupScheduleForm() {
       return;
     }
 
-    const startOpt = document.getElementById('start_time')?.selectedOptions[0];
-    const endOpt   = document.getElementById('end_time')?.selectedOptions[0];
-    const startStr = startOpt?.dataset.start || '';
-    const endStr   = endOpt?.dataset.end || '';
-    if (startStr && endStr && endStr <= startStr) {
+    if (!DAYS.includes(data.day)) {
+      toast.error('Friday and Saturday are holidays. Please select Sunday through Thursday.');
+      return;
+    }
+
+    const uniStart = window.__UNI_HOURS__?.start || '07:00';
+    const uniEnd   = window.__UNI_HOURS__?.end   || '18:00';
+
+    if (data.end_time <= data.start_time) {
+      showScheduleAlert(conflictBox, { msg: 'End time must be after start time.' });
       toast.error('End time must be after start time.');
+      return;
+    }
+
+    if (data.start_time < uniStart || data.end_time > uniEnd) {
+      const msg = `Lecture times must be within university hours (${formatTime(uniStart)} to ${formatTime(uniEnd)}).`;
+      showScheduleAlert(conflictBox, { msg });
+      toast.error(msg);
       return;
     }
 
@@ -72,22 +109,24 @@ function setupScheduleForm() {
     submitBtn.disabled = true;
 
     const res = await api.post('/api/schedules', {
-      facultyId:   data.faculty,
-      courseId:    data.course,
-      subjectId:   data.subject,
-      roomId:      data.room,
-      buildingId:  data.building,
-      startTimeId: data.start_time,
-      endTimeId:   data.end_time,
-      day:         data.day,
+      facultyId:    data.faculty,
+      courseId:     data.course,
+      instructorId: data.instructor,
+      day:          data.day,
+      startTime:    data.start_time,
+      endTime:      data.end_time,
+      buildingId:   data.building,
+      roomId:       data.room,
     });
 
     submitBtn.innerHTML = origText;
     submitBtn.disabled = false;
 
     if (!res.ok) {
+      // Preserve all form selections so user can adjust time/room/instructor easily
+      showScheduleAlert(conflictBox, res);
       if (res.status === 409) {
-        toast.warning(res.msg || 'Scheduling conflict detected.');
+        toast.warning('Scheduling conflict detected. See details above the form.');
       } else {
         toast.error(res.msg || 'Failed to save schedule.');
       }

@@ -16,7 +16,7 @@ $headers = ['Building Name'];
 require __DIR__ . '/partials/manage-layout.php';
 require __DIR__ . '/partials/scripts.php';
 ?>
-<script src="<?= e(url('/public/js/manage.js')) ?>"></script>
+<script src="<?= e(assetUrl('/public/js/manage.js')) ?>"></script>
 <script>
   initManagePage({
     activePage: 'buildings',

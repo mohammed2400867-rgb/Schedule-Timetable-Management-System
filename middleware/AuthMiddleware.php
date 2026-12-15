@@ -77,7 +77,13 @@ class AuthMiddleware
 
     public static function defaultHomeFor(string $role): string
     {
-        return $role === ROLES['STUDENT'] ? url('/student-home') : url('/home');
+        if ($role === ROLES['STUDENT']) {
+            return url('/student-home');
+        }
+        if ($role === ROLES['INSTRUCTOR']) {
+            return url('/my-schedule');
+        }
+        return url('/home');
     }
 
     public static function requireAuthPage(): array

@@ -29,7 +29,7 @@ function handleCrudRoute(string $method, ?string $id, string $modelClass, array 
         if (!$publicRead) {
             AuthMiddleware::requireAuthApi();
         }
-        CrudController::list($modelClass);
+        CrudController::list($modelClass, $config);
         return;
     }
 
@@ -46,6 +46,32 @@ function handleCrudRoute(string $method, ?string $id, string $modelClass, array 
     }
 
     AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Method not allowed.'], 405);
+}
+
+function provisionInstructorAccount(array $created, array $payload): void
+{
+    $email = strtolower(trim((string) ($created['email'] ?? '')));
+    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return;
+    }
+    if (User::findByEmail($email) || User::findByFacultyProfileId($created['id'])) {
+        return;
+    }
+    $localPart = preg_replace('/[^a-z0-9_]/', '_', explode('@', $email)[0]);
+    $username = strlen($localPart) >= 3 ? $localPart : 'inst_' . $created['id'];
+    if (User::findByUsername($username)) {
+        $username .= '_' . $created['id'];
+    }
+    User::create([
+        'name'             => $created['name'],
+        'email'            => $email,
+        'username'         => $username,
+        'password'         => 'instructor123',
+        'role'             => ROLES['INSTRUCTOR'],
+        'designation'      => $created['designation'] ?? '',
+        'department'       => $created['department'] ?? '',
+        'facultyProfileId' => $created['id'],
+    ]);
 }
 
 function dispatchRequest(): void
@@ -76,14 +102,14 @@ function dispatchRequest(): void
     // ── Resource APIs (/api/*) ────────────────────────────────────────────
     if (strpos($path, '/api/') === 0) {
         if ($path === '/api/schedules/stats' && $method === 'GET') {
-            AuthMiddleware::requireAuthApi();
+            AuthMiddleware::requireRoleApi(ROLES['ADMIN']);
             ScheduleController::stats();
             return;
         }
 
         if ($path === '/api/schedules' && $method === 'GET') {
-            AuthMiddleware::requireAuthApi();
-            ScheduleController::list();
+            $user = AuthMiddleware::requireAuthApi();
+            ScheduleController::list($user);
             return;
         }
 
@@ -93,36 +119,66 @@ function dispatchRequest(): void
             return;
         }
 
-        if (preg_match('#^/api/schedules/([^/]+)$#', $path, $m) && $method === 'DELETE') {
-            AuthMiddleware::requireRoleApi(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
-            ScheduleController::remove($m[1]);
+        if (preg_match('#^/api/schedules/([^/]+)$#', $path, $m)) {
+            if ($method === 'PUT' || $method === 'PATCH') {
+                $user = AuthMiddleware::requireRoleApi(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
+                ScheduleController::update($m[1], $user);
+                return;
+            }
+            if ($method === 'DELETE') {
+                $user = AuthMiddleware::requireRoleApi(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
+                ScheduleController::remove($m[1], $user);
+                return;
+            }
+        }
+
+        // ── Messages API (/api/messages*) ─────────────────────────────────
+        if ($path === '/api/messages/unread-count' && $method === 'GET') {
+            $user = AuthMiddleware::requireAuthApi();
+            MessageController::unreadCount($user);
             return;
         }
 
-        $timeRegex = '/^([01]\d|2[0-3]):[0-5]\d$/';
+        if ($path === '/api/messages' && $method === 'GET') {
+            $user = AuthMiddleware::requireRoleApi(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
+            MessageController::list($user);
+            return;
+        }
+
+        if ($path === '/api/messages' && $method === 'POST') {
+            $user = AuthMiddleware::requireRoleApi(ROLES['ADMIN']);
+            MessageController::create($user);
+            return;
+        }
+
+        if (preg_match('#^/api/messages/([^/]+)/read$#', $path, $m) && ($method === 'PATCH' || $method === 'POST')) {
+            $user = AuthMiddleware::requireRoleApi(ROLES['INSTRUCTOR']);
+            MessageController::markRead($user, $m[1]);
+            return;
+        }
+
+        $instructorConfig = [
+            'entityName' => 'Instructor',
+            'listFn'     => fn() => Instructor::findAllWithAccountStatus(),
+            'fields'     => [
+                ['name' => 'name', 'label' => 'Full Name'],
+                ['name' => 'designation', 'label' => 'Designation'],
+                ['name' => 'department', 'label' => 'Department', 'required' => false],
+                ['name' => 'email', 'label' => 'Email', 'required' => false],
+                ['name' => 'icon', 'label' => 'Icon', 'required' => false],
+            ],
+            'afterCreate' => 'provisionInstructorAccount',
+        ];
+
         $crudMap = [
-            'subjects' => [
-                'model'      => Subject::class,
+            'faculties' => [
+                'model'      => Faculty::class,
                 'publicRead' => false,
                 'config'     => [
-                    'entityName' => 'Subject',
+                    'entityName' => 'Faculty',
                     'fields'     => [
-                        ['name' => 'code', 'label' => 'Subject Code'],
-                        ['name' => 'description', 'label' => 'Subject Description'],
-                    ],
-                ],
-            ],
-            'faculty' => [
-                'model'      => Faculty::class,
-                'publicRead' => true, // needed on Student registration step 3
-                'config'     => [
-                    'entityName' => 'Instructor',
-                    'fields'     => [
-                        ['name' => 'name', 'label' => 'Full Name'],
-                        ['name' => 'designation', 'label' => 'Designation'],
-                        ['name' => 'department', 'label' => 'Department', 'required' => false],
-                        ['name' => 'email', 'label' => 'Email', 'required' => false],
-                        ['name' => 'icon', 'label' => 'Icon', 'required' => false],
+                        ['name' => 'code', 'label' => 'Faculty Code'],
+                        ['name' => 'name', 'label' => 'Faculty Name'],
                     ],
                 ],
             ],
@@ -131,20 +187,57 @@ function dispatchRequest(): void
                 'publicRead' => false,
                 'config'     => [
                     'entityName' => 'Course',
+                    'listFn'     => function () {
+                        $facId = isset($_GET['facultyId']) && ctype_digit((string) $_GET['facultyId'])
+                            ? (int) $_GET['facultyId']
+                            : null;
+                        return Course::findAll(null, $facId);
+                    },
                     'fields'     => [
+                        ['name' => 'facultyId', 'label' => 'Faculty'],
                         ['name' => 'code', 'label' => 'Course Code'],
                         ['name' => 'name', 'label' => 'Course Name'],
                     ],
+                    'beforeCreate' => function (array $payload) {
+                        if (!Faculty::findById($payload['facultyId'])) {
+                            return 'Selected faculty does not exist.';
+                        }
+                        return null;
+                    },
                 ],
+            ],
+            'instructors' => [
+                'model'      => Instructor::class,
+                'publicRead' => true, // needed on Student registration step 3
+                'config'     => $instructorConfig,
+            ],
+            // Legacy alias for /api/faculty (used by student registration & backwards compat)
+            'faculty' => [
+                'model'      => Instructor::class,
+                'publicRead' => true,
+                'config'     => $instructorConfig,
             ],
             'rooms' => [
                 'model'      => Room::class,
                 'publicRead' => false,
                 'config'     => [
                     'entityName' => 'Room',
+                    'listFn'     => function () {
+                        $bldId = isset($_GET['buildingId']) && ctype_digit((string) $_GET['buildingId'])
+                            ? (int) $_GET['buildingId']
+                            : null;
+                        return Room::findAll(null, $bldId);
+                    },
                     'fields'     => [
+                        ['name' => 'buildingId', 'label' => 'Building'],
                         ['name' => 'number', 'label' => 'Room Number / Name'],
                     ],
+                    'beforeCreate' => function (array $payload) {
+                        if (!Building::findById($payload['buildingId'])) {
+                            return 'Selected building does not exist.';
+                        }
+                        return null;
+                    },
                 ],
             ],
             'buildings' => [
@@ -155,26 +248,6 @@ function dispatchRequest(): void
                     'fields'     => [
                         ['name' => 'name', 'label' => 'Building Name'],
                     ],
-                ],
-            ],
-            'times' => [
-                'model'      => TimeSlot::class,
-                'publicRead' => false,
-                'config'     => [
-                    'entityName' => 'Time Slot',
-                    'fields'     => [
-                        ['name' => 'startTime', 'label' => 'Start Time'],
-                        ['name' => 'endTime', 'label' => 'End Time'],
-                    ],
-                    'beforeCreate' => function (array $payload) use ($timeRegex) {
-                        if (!preg_match($timeRegex, $payload['startTime']) || !preg_match($timeRegex, $payload['endTime'])) {
-                            return 'Start and end time must be in HH:MM format.';
-                        }
-                        if ($payload['endTime'] <= $payload['startTime']) {
-                            return 'End time must be after start time.';
-                        }
-                        return null;
-                    },
                 ],
             ],
         ];
@@ -200,12 +273,13 @@ function dispatchRequest(): void
         '/register.html'      => '/register',
         '/home.html'          => '/home',
         '/student-home.html'  => '/student-home',
-        '/subjects.html'      => '/subjects',
-        '/faculty.html'       => '/faculty',
+        '/subjects.html'      => '/courses',
+        '/faculty.html'       => '/instructors',
         '/courses.html'       => '/courses',
+        '/faculties.html'     => '/faculties',
+        '/instructors.html'   => '/instructors',
         '/rooms.html'         => '/rooms',
         '/buildings.html'     => '/buildings',
-        '/times.html'         => '/times',
         '/schedule-list.html' => '/schedule-list',
         '/timetable.html'     => '/timetable',
     ];
@@ -233,7 +307,7 @@ function dispatchRequest(): void
             exit;
 
         case '/home':
-            AuthMiddleware::requireRolePage(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
+            AuthMiddleware::requireRolePage(ROLES['ADMIN']);
             PageController::homePage();
             break;
 
@@ -242,19 +316,21 @@ function dispatchRequest(): void
             PageController::studentHomePage();
             break;
 
-        case '/subjects':
+        case '/faculties':
             AuthMiddleware::requireRolePage(ROLES['ADMIN']);
-            PageController::subjectsPage();
-            break;
-
-        case '/faculty':
-            AuthMiddleware::requireRolePage(ROLES['ADMIN']);
-            PageController::facultyPage();
+            PageController::facultiesPage();
             break;
 
         case '/courses':
+        case '/subjects': // legacy route
             AuthMiddleware::requireRolePage(ROLES['ADMIN']);
             PageController::coursesPage();
+            break;
+
+        case '/instructors':
+        case '/faculty': // legacy route
+            AuthMiddleware::requireRolePage(ROLES['ADMIN']);
+            PageController::instructorsPage();
             break;
 
         case '/rooms':
@@ -267,19 +343,28 @@ function dispatchRequest(): void
             PageController::buildingsPage();
             break;
 
-        case '/times':
-            AuthMiddleware::requireRolePage(ROLES['ADMIN']);
-            PageController::timesPage();
+        case '/my-schedule':
+            AuthMiddleware::requireRolePage(ROLES['INSTRUCTOR']);
+            PageController::mySchedulePage();
             break;
 
         case '/schedule-list':
-            AuthMiddleware::requireAuthPage();
+            $user = AuthMiddleware::requireAuthPage();
+            if ($user['role'] === ROLES['INSTRUCTOR']) {
+                header('Location: ' . url('/my-schedule'));
+                exit;
+            }
             PageController::scheduleListPage();
             break;
 
         case '/timetable':
             AuthMiddleware::requireAuthPage();
             PageController::timetablePage();
+            break;
+
+        case '/messages':
+            AuthMiddleware::requireRolePage(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
+            PageController::messagesPage();
             break;
 
         default:

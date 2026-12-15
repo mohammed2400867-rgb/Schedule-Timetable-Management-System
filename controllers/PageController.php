@@ -6,6 +6,9 @@ class PageController
     {
         http_response_code($status);
         $user = AuthMiddleware::currentUser();
+        $unreadMessageCount = ($user && $user['role'] === ROLES['INSTRUCTOR'])
+            ? Message::unreadCount($user['id'])
+            : 0;
         extract($data, EXTR_SKIP);
         require __DIR__ . '/../views/' . $view . '.php';
         exit;
@@ -23,32 +26,28 @@ class PageController
 
     public static function homePage(): void
     {
-        $subjects  = Subject::findAll();
-        $faculty   = Faculty::findAll();
-        $courses   = Course::findAll();
-        $rooms     = Room::findAll();
-        $buildings = Building::findAll();
-        $times     = TimeSlot::findAll();
-        $schedCnt  = Schedule::count();
+        $faculties   = Faculty::findAll();
+        $courses     = Course::findAll();
+        $instructors = Instructor::findAll();
+        $rooms       = Room::findAll();
+        $buildings   = Building::findAll();
+        $schedCnt    = Schedule::count();
 
         self::render('home', [
             'title'      => 'Dashboard — Schedule Timetable Management System',
             'activePage' => 'home',
             'stats'      => [
-                'subjects'  => count($subjects),
-                'faculty'   => count($faculty),
-                'courses'   => count($courses),
-                'rooms'     => count($rooms),
-                'buildings' => count($buildings),
-                'schedules' => $schedCnt,
+                'faculties'   => count($faculties),
+                'courses'     => count($courses),
+                'instructors' => count($instructors),
+                'rooms'       => count($rooms),
+                'buildings'   => count($buildings),
+                'schedules'   => $schedCnt,
             ],
             'options' => [
-                'subjects'  => $subjects,
-                'faculty'   => $faculty,
-                'courses'   => $courses,
-                'rooms'     => $rooms,
-                'buildings' => $buildings,
-                'times'     => $times,
+                'faculties'   => $faculties,
+                'instructors' => $instructors,
+                'buildings'   => $buildings,
             ],
         ]);
     }
@@ -58,23 +57,15 @@ class PageController
         self::render('student-home', [
             'title'       => 'My Dashboard — SchedMS',
             'activePage'  => 'student-home',
-            'facultyList' => Faculty::findAll(),
+            'facultyList' => Instructor::findAll(),
         ]);
     }
 
-    public static function subjectsPage(): void
+    public static function facultiesPage(): void
     {
-        self::render('subjects', [
-            'title'      => 'Subjects — Schedule Timetable Management System',
-            'activePage' => 'subjects',
-        ]);
-    }
-
-    public static function facultyPage(): void
-    {
-        self::render('faculty', [
+        self::render('faculties', [
             'title'      => 'Faculties — Schedule Timetable Management System',
-            'activePage' => 'faculty',
+            'activePage' => 'faculties',
         ]);
     }
 
@@ -83,6 +74,15 @@ class PageController
         self::render('courses', [
             'title'      => 'Courses — Schedule Timetable Management System',
             'activePage' => 'courses',
+            'faculties'  => Faculty::findAll(),
+        ]);
+    }
+
+    public static function instructorsPage(): void
+    {
+        self::render('instructors', [
+            'title'      => 'Instructors — Schedule Timetable Management System',
+            'activePage' => 'instructors',
         ]);
     }
 
@@ -91,6 +91,7 @@ class PageController
         self::render('rooms', [
             'title'      => 'Rooms — Schedule Timetable Management System',
             'activePage' => 'rooms',
+            'buildings'  => Building::findAll(),
         ]);
     }
 
@@ -102,19 +103,27 @@ class PageController
         ]);
     }
 
-    public static function timesPage(): void
-    {
-        self::render('times', [
-            'title'      => 'Time Slots — Schedule Timetable Management System',
-            'activePage' => 'times',
-        ]);
-    }
-
     public static function scheduleListPage(): void
     {
         self::render('schedule-list', [
-            'title'      => 'Schedule List — Schedule Timetable Management System',
-            'activePage' => 'schedule-list',
+            'title'       => 'Schedule List — Schedule Timetable Management System',
+            'activePage'  => 'schedule-list',
+            'isMyView'    => false,
+            'faculties'   => Faculty::findAll(),
+            'instructors' => Instructor::findAllWithAccountStatus(),
+            'buildings'   => Building::findAll(),
+        ]);
+    }
+
+    public static function mySchedulePage(): void
+    {
+        self::render('schedule-list', [
+            'title'       => 'My Schedule — Schedule Timetable Management System',
+            'activePage'  => 'my-schedule',
+            'isMyView'    => true,
+            'faculties'   => Faculty::findAll(),
+            'instructors' => [],
+            'buildings'   => Building::findAll(),
         ]);
     }
 
@@ -123,6 +132,15 @@ class PageController
         self::render('timetable', [
             'title'      => 'Timetable — Schedule Timetable Management System',
             'activePage' => 'timetable',
+        ]);
+    }
+
+    public static function messagesPage(): void
+    {
+        self::render('messages', [
+            'title'       => 'Messages — Schedule Timetable Management System',
+            'activePage'  => 'messages',
+            'instructors' => Instructor::findAllWithAccountStatus(),
         ]);
     }
 }

@@ -20,9 +20,10 @@ class ScheduleController
         return "{$hr12}:{$m} {$ampm}";
     }
 
-    public static function list(): void
+    public static function list(array $user): void
     {
         $filter = [];
+
         if (!empty($_GET['day']) && in_array($_GET['day'], DAYS, true)) {
             $filter['day'] = $_GET['day'];
         }
@@ -31,6 +32,13 @@ class ScheduleController
         }
         if (!empty($_GET['courseId'])) {
             $filter['courseId'] = $_GET['courseId'];
+        }
+
+        // Instructors can ONLY see their own schedules (enforced server-side)
+        if ($user['role'] === ROLES['INSTRUCTOR']) {
+            $filter['instructorId'] = !empty($user['facultyProfileId']) ? (int) $user['facultyProfileId'] : -1;
+        } elseif (!empty($_GET['instructorId'])) {
+            $filter['instructorId'] = $_GET['instructorId'];
         }
 
         $items = Schedule::findAll($filter);
@@ -42,55 +50,103 @@ class ScheduleController
         AuthMiddleware::jsonResponse([
             'ok'    => true,
             'stats' => [
-                'subjects'  => Subject::count(),
-                'faculty'   => Faculty::count(),
-                'courses'   => Course::count(),
-                'rooms'     => Room::count(),
-                'buildings' => Building::count(),
-                'schedules' => Schedule::count(),
+                'faculties'   => Faculty::count(),
+                'courses'     => Course::count(),
+                'instructors' => Instructor::count(),
+                'rooms'       => Room::count(),
+                'buildings'   => Building::count(),
+                'schedules'   => Schedule::count(),
             ],
         ]);
     }
 
-    public static function create(array $user): void
+    private static function validateAndBuildPayload(array $body, ?int $excludeId = null): array
     {
-        $body = AuthMiddleware::readJsonBody();
+        $facultyId    = trim((string) ($body['facultyId'] ?? ''));
+        $courseId     = trim((string) ($body['courseId'] ?? ''));
+        $instructorId = trim((string) ($body['instructorId'] ?? ''));
+        $roomId       = trim((string) ($body['roomId'] ?? ''));
+        $buildingId   = trim((string) ($body['buildingId'] ?? ''));
+        $startTime    = trim((string) ($body['startTime'] ?? ''));
+        $endTime      = trim((string) ($body['endTime'] ?? ''));
+        $day          = trim((string) ($body['day'] ?? ''));
 
-        $facultyId   = trim((string) ($body['facultyId'] ?? ''));
-        $courseId    = trim((string) ($body['courseId'] ?? ''));
-        $subjectId   = trim((string) ($body['subjectId'] ?? ''));
-        $roomId      = trim((string) ($body['roomId'] ?? ''));
-        $buildingId  = trim((string) ($body['buildingId'] ?? ''));
-        $startTimeId = trim((string) ($body['startTimeId'] ?? ''));
-        $endTimeId   = trim((string) ($body['endTimeId'] ?? ''));
-        $day         = trim((string) ($body['day'] ?? ''));
-
-        if ($facultyId === '' || $courseId === '' || $subjectId === '' || $roomId === ''
-            || $buildingId === '' || $startTimeId === '' || $endTimeId === '' || $day === '') {
+        if ($facultyId === '' || $courseId === '' || $instructorId === '' || $roomId === ''
+            || $buildingId === '' || $startTime === '' || $endTime === '' || $day === '') {
             AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Please fill in all required fields.'], 400);
         }
 
+        if ($day === 'Friday' || $day === 'Saturday') {
+            AuthMiddleware::jsonResponse([
+                'ok'  => false,
+                'msg' => "{$day} is a holiday. Please select a working day (Sunday through Thursday).",
+            ], 400);
+        }
+
         if (!in_array($day, DAYS, true)) {
-            AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Invalid day selected.'], 400);
+            AuthMiddleware::jsonResponse([
+                'ok'  => false,
+                'msg' => 'Invalid day selected. Working days are Sunday through Thursday.',
+            ], 400);
         }
 
-        $facultyDoc  = Faculty::findById($facultyId);
-        $courseDoc   = Course::findById($courseId);
-        $subjectDoc  = Subject::findById($subjectId);
-        $roomDoc     = Room::findById($roomId);
-        $buildingDoc = Building::findById($buildingId);
-        $startSlot   = TimeSlot::findById($startTimeId);
-        $endSlot     = TimeSlot::findById($endTimeId);
-
-        if (!$facultyDoc || !$courseDoc || !$subjectDoc || !$roomDoc || !$buildingDoc || !$startSlot || !$endSlot) {
-            AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'One or more selected references do not exist.'], 400);
+        $timeRegex = '/^([01]\d|2[0-3]):[0-5]\d$/';
+        if (!preg_match($timeRegex, $startTime) || !preg_match($timeRegex, $endTime)) {
+            AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Start and end time must be in HH:MM format.'], 400);
         }
 
-        $startMinutes = self::toMinutes($startSlot['startTime']);
-        $endMinutes   = self::toMinutes($endSlot['endTime']);
+        $startMinutes = self::toMinutes($startTime);
+        $endMinutes   = self::toMinutes($endTime);
+        $uniStartMin  = self::toMinutes(UNI_START_TIME);
+        $uniEndMin    = self::toMinutes(UNI_END_TIME);
 
         if ($endMinutes <= $startMinutes) {
             AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'End time must be after start time.'], 400);
+        }
+
+        if ($startMinutes < $uniStartMin || $endMinutes > $uniEndMin) {
+            AuthMiddleware::jsonResponse([
+                'ok'  => false,
+                'msg' => 'Lecture times must be within university hours ('
+                    . self::formatTime12(UNI_START_TIME) . ' to ' . self::formatTime12(UNI_END_TIME) . ').',
+            ], 400);
+        }
+
+        $facultyDoc    = Faculty::findById($facultyId);
+        $courseDoc     = Course::findById($courseId);
+        $instructorDoc = Instructor::findById($instructorId);
+        $buildingDoc   = Building::findById($buildingId);
+        $roomDoc       = Room::findById($roomId);
+
+        if (!$facultyDoc || !$courseDoc || !$instructorDoc || !$buildingDoc || !$roomDoc) {
+            AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'One or more selected references do not exist.'], 400);
+        }
+
+        if ((string) $courseDoc['facultyId'] !== (string) $facultyDoc['id']) {
+            AuthMiddleware::jsonResponse([
+                'ok'  => false,
+                'msg' => 'Selected course does not belong to the selected faculty.',
+            ], 400);
+        }
+
+        if ((string) $roomDoc['buildingId'] !== (string) $buildingDoc['id']) {
+            AuthMiddleware::jsonResponse([
+                'ok'  => false,
+                'msg' => 'Selected room does not belong to the selected building.',
+            ], 400);
+        }
+
+        $conflicts = [];
+
+        $instructorConflict = Schedule::findInstructorConflict([
+            'instructorId' => $instructorId,
+            'day'          => $day,
+            'startMinutes' => $startMinutes,
+            'endMinutes'   => $endMinutes,
+        ], $excludeId);
+
+        if ($instructorConflict) {
+            $conflicts[] = "{$instructorDoc['name']} already has a lecture on {$day} from {$instructorConflict['startTime']} to {$instructorConflict['endTime']}.";
         }
 
         $roomConflict = Schedule::findRoomConflict([
@@ -99,49 +155,58 @@ class ScheduleController
             'day'          => $day,
             'startMinutes' => $startMinutes,
             'endMinutes'   => $endMinutes,
-        ]);
+        ], $excludeId);
 
         if ($roomConflict) {
+            $conflicts[] = "{$roomDoc['number']} ({$buildingDoc['name']}) is already booked on {$day} from {$roomConflict['startTime']} to {$roomConflict['endTime']} by {$roomConflict['instructor']}.";
+        }
+
+        if (!empty($conflicts)) {
             AuthMiddleware::jsonResponse([
-                'ok'  => false,
-                'msg' => "Room conflict! {$roomDoc['number']} ({$buildingDoc['name']}) is already booked on {$day} from {$roomConflict['startTime']} to {$roomConflict['endTime']}.",
+                'ok'        => false,
+                'msg'       => implode(' ', $conflicts),
+                'conflicts' => $conflicts,
             ], 409);
         }
 
-        $facultyConflict = Schedule::findFacultyConflict([
-            'facultyId'    => $facultyId,
+        return [
+            'instructorId' => $instructorDoc['id'],
+            'facultyId'    => $facultyDoc['id'],
+            'courseId'     => $courseDoc['id'],
+            'roomId'       => $roomDoc['id'],
+            'buildingId'   => $buildingDoc['id'],
             'day'          => $day,
-            'startMinutes' => $startMinutes,
-            'endMinutes'   => $endMinutes,
-        ]);
-
-        if ($facultyConflict) {
-            AuthMiddleware::jsonResponse([
-                'ok'  => false,
-                'msg' => "Instructor conflict! {$facultyDoc['name']} already has a class on {$day} from {$facultyConflict['startTime']} to {$facultyConflict['endTime']}.",
-            ], 409);
-        }
-
-        $schedule = Schedule::create([
-            'facultyId'    => $facultyId,
-            'courseId'     => $courseId,
-            'subjectId'    => $subjectId,
-            'roomId'       => $roomId,
-            'buildingId'   => $buildingId,
-            'startTimeId'  => $startTimeId,
-            'endTimeId'    => $endTimeId,
-            'day'          => $day,
+            'instructor'   => $instructorDoc['name'],
             'faculty'      => $facultyDoc['name'],
             'course'       => "{$courseDoc['code']} — {$courseDoc['name']}",
-            'subject'      => $subjectDoc['code'],
             'room'         => $roomDoc['number'],
             'building'     => $buildingDoc['name'],
-            'startTime'    => self::formatTime12($startSlot['startTime']),
-            'endTime'      => self::formatTime12($endSlot['endTime']),
+            'startTime'    => self::formatTime12($startTime),
+            'endTime'      => self::formatTime12($endTime),
             'startMinutes' => $startMinutes,
             'endMinutes'   => $endMinutes,
-            'createdBy'    => $user['id'],
-        ]);
+        ];
+    }
+
+    public static function create(array $user): void
+    {
+        $body = AuthMiddleware::readJsonBody();
+
+        if ($user['role'] === ROLES['INSTRUCTOR']) {
+            $myInstId = (string) ($user['facultyProfileId'] ?? '');
+            if ($myInstId === '') {
+                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Instructor profile is not linked to this account.'], 403);
+            }
+            if (!empty($body['instructorId']) && (string) $body['instructorId'] !== $myInstId) {
+                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Instructors can only set schedules for themselves.'], 403);
+            }
+            $body['instructorId'] = $myInstId;
+        }
+
+        $payload = self::validateAndBuildPayload($body, null);
+        $payload['createdBy'] = $user['id'];
+
+        $schedule = Schedule::create($payload);
 
         AuthMiddleware::jsonResponse([
             'ok'   => true,
@@ -150,12 +215,51 @@ class ScheduleController
         ], 201);
     }
 
-    public static function remove(string $id): void
+    public static function update(string $id, array $user): void
     {
-        $deleted = Schedule::deleteById($id);
-        if (!$deleted) {
+        $existing = Schedule::findById($id);
+        if (!$existing) {
             AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Schedule not found.'], 404);
         }
+
+        $body = AuthMiddleware::readJsonBody();
+
+        if ($user['role'] === ROLES['INSTRUCTOR']) {
+            $myInstId = (string) ($user['facultyProfileId'] ?? '');
+            if ($myInstId === '' || (string) $existing['instructorId'] !== $myInstId) {
+                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'You can only edit your own schedules.'], 403);
+            }
+            if (!empty($body['instructorId']) && (string) $body['instructorId'] !== $myInstId) {
+                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Instructors cannot reassign schedules to another instructor.'], 403);
+            }
+            $body['instructorId'] = $myInstId;
+        }
+
+        $payload = self::validateAndBuildPayload($body, (int) $existing['id']);
+        $updated = Schedule::updateById($existing['id'], $payload);
+
+        AuthMiddleware::jsonResponse([
+            'ok'   => true,
+            'item' => $updated,
+            'msg'  => 'Schedule updated successfully!',
+        ]);
+    }
+
+    public static function remove(string $id, array $user): void
+    {
+        $existing = Schedule::findById($id);
+        if (!$existing) {
+            AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Schedule not found.'], 404);
+        }
+
+        if ($user['role'] === ROLES['INSTRUCTOR']) {
+            $myInstId = (string) ($user['facultyProfileId'] ?? '');
+            if ($myInstId === '' || (string) $existing['instructorId'] !== $myInstId) {
+                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'You can only delete your own schedules.'], 403);
+            }
+        }
+
+        Schedule::deleteById($existing['id']);
         AuthMiddleware::jsonResponse(['ok' => true, 'msg' => 'Schedule deleted.']);
     }
 }

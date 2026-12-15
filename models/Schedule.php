@@ -2,27 +2,35 @@
 
 class Schedule
 {
+    private static function minutesTo24(int $minutes): string
+    {
+        return sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
+    }
+
     private static function mapSchedule(array $row): array
     {
+        $startMinutes = (int) $row['start_minutes'];
+        $endMinutes   = (int) $row['end_minutes'];
+
         return [
             'id'           => (string) $row['id'],
+            'instructorId' => !empty($row['instructor_id']) ? (string) $row['instructor_id'] : '',
             'facultyId'    => !empty($row['faculty_id']) ? (string) $row['faculty_id'] : '',
             'courseId'     => !empty($row['course_id']) ? (string) $row['course_id'] : '',
-            'subjectId'    => !empty($row['subject_id']) ? (string) $row['subject_id'] : '',
             'roomId'       => !empty($row['room_id']) ? (string) $row['room_id'] : '',
             'buildingId'   => !empty($row['building_id']) ? (string) $row['building_id'] : '',
-            'startTimeId'  => !empty($row['start_time_id']) ? (string) $row['start_time_id'] : '',
-            'endTimeId'    => !empty($row['end_time_id']) ? (string) $row['end_time_id'] : '',
             'day'          => $row['day'],
+            'instructor'   => $row['instructor'],
             'faculty'      => $row['faculty'],
             'course'       => $row['course'],
-            'subject'      => $row['subject'],
             'room'         => $row['room'],
             'building'     => $row['building'],
             'startTime'    => $row['start_time'],
             'endTime'      => $row['end_time'],
-            'startMinutes' => (int) $row['start_minutes'],
-            'endMinutes'   => (int) $row['end_minutes'],
+            'startTime24'  => self::minutesTo24($startMinutes),
+            'endTime24'    => self::minutesTo24($endMinutes),
+            'startMinutes' => $startMinutes,
+            'endMinutes'   => $endMinutes,
             'createdBy'    => !empty($row['created_by']) ? (string) $row['created_by'] : null,
             'createdAt'    => $row['created_at'] ?? null,
             'updatedAt'    => $row['updated_at'] ?? null,
@@ -37,6 +45,13 @@ class Schedule
         if (!empty($filter['day'])) {
             $where[] = '`day` = ?';
             $params[] = $filter['day'];
+        }
+        if (array_key_exists('instructorId', $filter)) {
+            if (!is_numeric($filter['instructorId']) || (int) $filter['instructorId'] <= 0) {
+                return [];
+            }
+            $where[] = '`instructor_id` = ?';
+            $params[] = (int) $filter['instructorId'];
         }
         if (!empty($filter['facultyId'])) {
             if (!is_numeric($filter['facultyId'])) {
@@ -55,7 +70,7 @@ class Schedule
 
         $sql = 'SELECT * FROM `schedules`'
             . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
-            . ' ORDER BY start_minutes ASC, id ASC';
+            . ' ORDER BY FIELD(`day`, "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"), start_minutes ASC, id ASC';
 
         $stmt = db()->prepare($sql);
         $stmt->execute($params);
@@ -79,39 +94,49 @@ class Schedule
         return (int) ($row['total'] ?? 0);
     }
 
-    public static function findRoomConflict(array $params): ?array
+    public static function findRoomConflict(array $params, ?int $excludeId = null): ?array
     {
-        $stmt = db()->prepare(
-            'SELECT * FROM `schedules`
-             WHERE room_id = ? AND building_id = ? AND day = ?
-               AND start_minutes < ? AND end_minutes > ?
-             LIMIT 1'
-        );
-        $stmt->execute([
+        $sql = 'SELECT * FROM `schedules`
+                WHERE room_id = ? AND building_id = ? AND day = ?
+                  AND start_minutes < ? AND end_minutes > ?';
+        $args = [
             (int) $params['roomId'],
             (int) $params['buildingId'],
             $params['day'],
             (int) $params['endMinutes'],
             (int) $params['startMinutes'],
-        ]);
+        ];
+        if ($excludeId !== null && $excludeId > 0) {
+            $sql .= ' AND id != ?';
+            $args[] = $excludeId;
+        }
+        $sql .= ' LIMIT 1';
+
+        $stmt = db()->prepare($sql);
+        $stmt->execute($args);
         $row = $stmt->fetch();
         return $row ? self::mapSchedule($row) : null;
     }
 
-    public static function findFacultyConflict(array $params): ?array
+    public static function findInstructorConflict(array $params, ?int $excludeId = null): ?array
     {
-        $stmt = db()->prepare(
-            'SELECT * FROM `schedules`
-             WHERE faculty_id = ? AND day = ?
-               AND start_minutes < ? AND end_minutes > ?
-             LIMIT 1'
-        );
-        $stmt->execute([
-            (int) $params['facultyId'],
+        $sql = 'SELECT * FROM `schedules`
+                WHERE instructor_id = ? AND day = ?
+                  AND start_minutes < ? AND end_minutes > ?';
+        $args = [
+            (int) $params['instructorId'],
             $params['day'],
             (int) $params['endMinutes'],
             (int) $params['startMinutes'],
-        ]);
+        ];
+        if ($excludeId !== null && $excludeId > 0) {
+            $sql .= ' AND id != ?';
+            $args[] = $excludeId;
+        }
+        $sql .= ' LIMIT 1';
+
+        $stmt = db()->prepare($sql);
+        $stmt->execute($args);
         $row = $stmt->fetch();
         return $row ? self::mapSchedule($row) : null;
     }
@@ -120,22 +145,20 @@ class Schedule
     {
         $stmt = db()->prepare(
             'INSERT INTO `schedules`
-             (faculty_id, course_id, subject_id, room_id, building_id, start_time_id, end_time_id,
-              day, faculty, course, subject, room, building, start_time, end_time, start_minutes, end_minutes, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+             (instructor_id, faculty_id, course_id, room_id, building_id,
+              day, instructor, faculty, course, room, building, start_time, end_time, start_minutes, end_minutes, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
+            (int) $data['instructorId'],
             (int) $data['facultyId'],
             (int) $data['courseId'],
-            (int) $data['subjectId'],
             (int) $data['roomId'],
             (int) $data['buildingId'],
-            (int) $data['startTimeId'],
-            (int) $data['endTimeId'],
             $data['day'],
+            $data['instructor'],
             $data['faculty'],
             $data['course'],
-            $data['subject'],
             $data['room'],
             $data['building'],
             $data['startTime'],
@@ -146,6 +169,40 @@ class Schedule
         ]);
 
         return self::findById((int) db()->lastInsertId());
+    }
+
+    public static function updateById($id, array $data): ?array
+    {
+        if (!is_numeric($id) || (int) $id <= 0) {
+            return null;
+        }
+        $stmt = db()->prepare(
+            'UPDATE `schedules`
+             SET instructor_id = ?, faculty_id = ?, course_id = ?, room_id = ?, building_id = ?,
+                 day = ?, instructor = ?, faculty = ?, course = ?, room = ?, building = ?,
+                 start_time = ?, end_time = ?, start_minutes = ?, end_minutes = ?
+             WHERE id = ?'
+        );
+        $stmt->execute([
+            (int) $data['instructorId'],
+            (int) $data['facultyId'],
+            (int) $data['courseId'],
+            (int) $data['roomId'],
+            (int) $data['buildingId'],
+            $data['day'],
+            $data['instructor'],
+            $data['faculty'],
+            $data['course'],
+            $data['room'],
+            $data['building'],
+            $data['startTime'],
+            $data['endTime'],
+            (int) $data['startMinutes'],
+            (int) $data['endMinutes'],
+            (int) $id,
+        ]);
+
+        return self::findById((int) $id);
     }
 
     public static function deleteById($id): bool

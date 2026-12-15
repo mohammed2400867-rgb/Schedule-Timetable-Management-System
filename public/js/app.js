@@ -96,6 +96,78 @@ function animateCount(el, target, dur = 500) {
   }, 16);
 }
 
+function updateUnreadBadge(count) {
+  const badge = document.getElementById('unread-msg-badge');
+  if (!badge) return;
+  const n = parseInt(count, 10) || 0;
+  badge.textContent = n;
+  badge.classList.toggle('hidden', n <= 0);
+}
+
+async function populateCoursesByFaculty(facultyId, courseSelectEl, selectedCourseId = '') {
+  if (!courseSelectEl) return;
+  if (!facultyId) {
+    courseSelectEl.innerHTML = '<option value="">— Select a Faculty first —</option>';
+    courseSelectEl.disabled = true;
+    return;
+  }
+  courseSelectEl.disabled = true;
+  courseSelectEl.innerHTML = '<option value="">Loading courses…</option>';
+  const res = await api.get(`/api/courses?facultyId=${encodeURIComponent(facultyId)}`);
+  const items = res.ok ? (res.items || []) : [];
+  if (!items.length) {
+    courseSelectEl.innerHTML = '<option value="">— No courses in this faculty —</option>';
+    courseSelectEl.disabled = true;
+    return;
+  }
+  courseSelectEl.innerHTML = '<option value="">— Select Course —</option>' +
+    items.map(c => `<option value="${escAttr(c.id)}">${escHtml(c.code)} — ${escHtml(c.name)}</option>`).join('');
+  courseSelectEl.disabled = false;
+  if (selectedCourseId) {
+    courseSelectEl.value = selectedCourseId;
+  }
+}
+
+async function populateRoomsByBuilding(buildingId, roomSelectEl, selectedRoomId = '') {
+  if (!roomSelectEl) return;
+  if (!buildingId) {
+    roomSelectEl.innerHTML = '<option value="">— Select a Building first —</option>';
+    roomSelectEl.disabled = true;
+    return;
+  }
+  roomSelectEl.disabled = true;
+  roomSelectEl.innerHTML = '<option value="">Loading rooms…</option>';
+  const res = await api.get(`/api/rooms?buildingId=${encodeURIComponent(buildingId)}`);
+  const items = res.ok ? (res.items || []) : [];
+  if (!items.length) {
+    roomSelectEl.innerHTML = '<option value="">— No rooms in this building —</option>';
+    roomSelectEl.disabled = true;
+    return;
+  }
+  roomSelectEl.innerHTML = '<option value="">— Select Room —</option>' +
+    items.map(r => `<option value="${escAttr(r.id)}">${escHtml(r.number)}</option>`).join('');
+  roomSelectEl.disabled = false;
+  if (selectedRoomId) {
+    roomSelectEl.value = selectedRoomId;
+  }
+}
+
+function showScheduleAlert(boxEl, res) {
+  if (!boxEl) return;
+  const list = Array.isArray(res?.conflicts) && res.conflicts.length
+    ? res.conflicts
+    : [res?.msg || 'Unable to save schedule.'];
+  boxEl.innerHTML = `<strong>⚠️ Scheduling Error</strong><ul>${list.map(m => `<li>${escHtml(m)}</li>`).join('')}</ul>`;
+  boxEl.classList.remove('hidden');
+  boxEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function hideScheduleAlert(boxEl) {
+  if (!boxEl) return;
+  boxEl.classList.add('hidden');
+  boxEl.innerHTML = '';
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const mBtn = document.getElementById('mobileMenuBtn');
   const ov   = document.getElementById('sidebarOverlay');
