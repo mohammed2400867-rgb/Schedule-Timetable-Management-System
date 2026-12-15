@@ -11,11 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('filter-faculty')?.addEventListener('change', renderSchedules);
   document.getElementById('filter-instructor')?.addEventListener('change', renderSchedules);
 
-  if (auth.isInstructor()) {
-    setupMyScheduleForm();
-  }
-  if (auth.isAdmin() || auth.isInstructor()) {
-    setupScheduleRowActions();
+  if (auth.isAdmin()) {
+    setupAdminModals();
   }
 });
 
@@ -38,7 +35,6 @@ function renderSchedules() {
   const tbody       = document.getElementById('table-body');
   const emptyEl     = document.getElementById('empty-state');
   const isAdmin     = auth.isAdmin();
-  const canManage   = isAdmin || auth.isInstructor();
   const isMyView    = !!window.__IS_MY_SCHEDULE__;
 
   let items = cachedSchedules;
@@ -82,11 +78,11 @@ function renderSchedules() {
       <td>${escHtml(s.endTime || '—')}</td>
       <td><span class="badge badge-amber">🚪 ${escHtml(s.room || '—')}</span></td>
       <td><span class="badge badge-blue">🏢 ${escHtml(s.building || '—')}</span></td>
-      ${canManage ? `
+      ${isAdmin ? `
         <td>
           <div class="flex gap-1" style="flex-wrap:nowrap;">
             <button type="button" class="btn btn-secondary btn-sm btn-edit-sched" data-id="${escAttr(s.id)}" title="Edit schedule">✏️ Edit</button>
-            ${isAdmin ? `<button type="button" class="btn btn-secondary btn-sm btn-msg-sched" data-id="${escAttr(s.id)}" title="Send message to instructor">✉️ Send message</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm btn-msg-sched" data-id="${escAttr(s.id)}" title="Send message to instructor">✉️ Send message</button>
             <button type="button" class="btn btn-danger btn-sm btn-delete-sched" data-id="${escAttr(s.id)}" title="Delete schedule">🗑 Delete</button>
           </div>
         </td>` : ''}
@@ -94,93 +90,7 @@ function renderSchedules() {
   `).join('');
 }
 
-function setupMyScheduleForm() {
-  const form        = document.getElementById('my-schedule-form');
-  const facEl       = document.getElementById('my-faculty');
-  const crsEl       = document.getElementById('my-course');
-  const bldEl       = document.getElementById('my-building');
-  const roomEl      = document.getElementById('my-room');
-  const conflictBox = document.getElementById('my-conflict-box');
-  const submitBtn   = document.getElementById('btn-my-set');
-
-  facEl?.addEventListener('change', () => populateCoursesByFaculty(facEl.value, crsEl));
-  bldEl?.addEventListener('change', () => populateRoomsByBuilding(bldEl.value, roomEl));
-
-  if (facEl?.value) populateCoursesByFaculty(facEl.value, crsEl);
-  if (bldEl?.value) populateRoomsByBuilding(bldEl.value, roomEl);
-
-  form?.addEventListener('reset', () => {
-    hideScheduleAlert(conflictBox);
-    setTimeout(() => {
-      populateCoursesByFaculty('', crsEl);
-      populateRoomsByBuilding('', roomEl);
-    }, 0);
-  });
-
-  form?.addEventListener('submit', async e => {
-    e.preventDefault();
-    hideScheduleAlert(conflictBox);
-
-    const facultyId  = facEl.value;
-    const courseId   = crsEl.value;
-    const day        = document.getElementById('my-day').value;
-    const startTime  = document.getElementById('my-start').value;
-    const endTime    = document.getElementById('my-end').value;
-    const buildingId = bldEl.value;
-    const roomId     = roomEl.value;
-
-    if (!facultyId || !courseId || !day || !startTime || !endTime || !buildingId || !roomId) {
-      toast.error('Please fill in all required fields.');
-      return;
-    }
-
-    if (!DAYS.includes(day)) {
-      showScheduleAlert(conflictBox, { msg: 'Friday and Saturday are holidays. Please select Sunday through Thursday.' });
-      return;
-    }
-
-    const uniStart = window.__UNI_HOURS__?.start || '07:00';
-    const uniEnd   = window.__UNI_HOURS__?.end   || '18:00';
-
-    if (endTime <= startTime) {
-      showScheduleAlert(conflictBox, { msg: 'End time must be after start time.' });
-      return;
-    }
-    if (startTime < uniStart || endTime > uniEnd) {
-      showScheduleAlert(conflictBox, {
-        msg: `Lecture times must be within university hours (${formatTime(uniStart)} to ${formatTime(uniEnd)}).`,
-      });
-      return;
-    }
-
-    const origTxt = submitBtn.innerHTML;
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<span class="spinner"></span> Saving…';
-
-    const res = await api.post('/api/schedules', {
-      facultyId, courseId, day, startTime, endTime, buildingId, roomId,
-    });
-
-    submitBtn.disabled = false;
-    submitBtn.innerHTML = origTxt;
-
-    if (!res.ok) {
-      showScheduleAlert(conflictBox, res);
-      if (res.status === 409) {
-        toast.warning('Scheduling conflict detected. See details above the form.');
-      } else {
-        toast.error(res.msg || 'Failed to save schedule.');
-      }
-      return;
-    }
-
-    toast.success('✅ Lecture added to your schedule!');
-    form.reset();
-    await loadSchedules();
-  });
-}
-
-function setupScheduleRowActions() {
+function setupAdminModals() {
   const editModal   = document.getElementById('edit-sched-modal');
   const editForm    = document.getElementById('edit-sched-form');
   const editAlert   = document.getElementById('edit-conflict-box');
@@ -239,8 +149,7 @@ function setupScheduleRowActions() {
       hideScheduleAlert(editAlert);
       document.getElementById('edit-id').value = s.id;
       editFacEl.value = s.facultyId;
-      const editInstEl = document.getElementById('edit-instructor');
-      if (editInstEl) editInstEl.value = s.instructorId;
+      document.getElementById('edit-instructor').value = s.instructorId;
       document.getElementById('edit-day').value = s.day;
       document.getElementById('edit-start').value = s.startTime24;
       document.getElementById('edit-end').value = s.endTime24;
@@ -280,15 +189,14 @@ function setupScheduleRowActions() {
     const id           = document.getElementById('edit-id').value;
     const facultyId    = editFacEl.value;
     const courseId     = editCrsEl.value;
-    const editInstEl   = document.getElementById('edit-instructor');
-    const instructorId = editInstEl ? editInstEl.value : undefined;
+    const instructorId = document.getElementById('edit-instructor').value;
     const day          = document.getElementById('edit-day').value;
     const startTime    = document.getElementById('edit-start').value;
     const endTime      = document.getElementById('edit-end').value;
     const buildingId   = editBldEl.value;
     const roomId       = editRoomEl.value;
 
-    if (!facultyId || !courseId || (editInstEl && !instructorId) || !day || !startTime || !endTime || !buildingId || !roomId) {
+    if (!facultyId || !courseId || !instructorId || !day || !startTime || !endTime || !buildingId || !roomId) {
       showScheduleAlert(editAlert, { msg: 'Please fill in all required fields.' });
       return;
     }
@@ -298,10 +206,9 @@ function setupScheduleRowActions() {
     saveBtn.disabled = true;
     saveBtn.innerHTML = '<span class="spinner"></span> Saving…';
 
-    const payload = { facultyId, courseId, day, startTime, endTime, buildingId, roomId };
-    if (instructorId !== undefined) payload.instructorId = instructorId;
-
-    const res = await api.put(`/api/schedules/${encodeURIComponent(id)}`, payload);
+    const res = await api.put(`/api/schedules/${encodeURIComponent(id)}`, {
+      facultyId, courseId, instructorId, day, startTime, endTime, buildingId, roomId,
+    });
 
     saveBtn.disabled = false;
     saveBtn.innerHTML = origTxt;

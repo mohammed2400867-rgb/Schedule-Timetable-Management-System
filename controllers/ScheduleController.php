@@ -27,18 +27,30 @@ class ScheduleController
         if (!empty($_GET['day']) && in_array($_GET['day'], DAYS, true)) {
             $filter['day'] = $_GET['day'];
         }
-        if (!empty($_GET['facultyId'])) {
-            $filter['facultyId'] = $_GET['facultyId'];
-        }
-        if (!empty($_GET['courseId'])) {
-            $filter['courseId'] = $_GET['courseId'];
-        }
 
-        // Instructors can ONLY see their own schedules (enforced server-side)
         if ($user['role'] === ROLES['INSTRUCTOR']) {
+            // Instructors see ONLY their own lectures
             $filter['instructorId'] = !empty($user['facultyProfileId']) ? (int) $user['facultyProfileId'] : -1;
-        } elseif (!empty($_GET['instructorId'])) {
-            $filter['instructorId'] = $_GET['instructorId'];
+        } elseif ($user['role'] === ROLES['STUDENT']) {
+            // Students see ONLY schedules belonging to their own faculty
+            $filter['facultyId'] = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
+            if (!empty($_GET['instructorId'])) {
+                $filter['instructorId'] = $_GET['instructorId'];
+            }
+            if (!empty($_GET['courseId'])) {
+                $filter['courseId'] = $_GET['courseId'];
+            }
+        } else {
+            // Admin sees everything with full filtering
+            if (!empty($_GET['facultyId'])) {
+                $filter['facultyId'] = $_GET['facultyId'];
+            }
+            if (!empty($_GET['instructorId'])) {
+                $filter['instructorId'] = $_GET['instructorId'];
+            }
+            if (!empty($_GET['courseId'])) {
+                $filter['courseId'] = $_GET['courseId'];
+            }
         }
 
         $items = Schedule::findAll($filter);
@@ -191,18 +203,6 @@ class ScheduleController
     public static function create(array $user): void
     {
         $body = AuthMiddleware::readJsonBody();
-
-        if ($user['role'] === ROLES['INSTRUCTOR']) {
-            $myInstId = (string) ($user['facultyProfileId'] ?? '');
-            if ($myInstId === '') {
-                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Instructor profile is not linked to this account.'], 403);
-            }
-            if (!empty($body['instructorId']) && (string) $body['instructorId'] !== $myInstId) {
-                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Instructors can only set schedules for themselves.'], 403);
-            }
-            $body['instructorId'] = $myInstId;
-        }
-
         $payload = self::validateAndBuildPayload($body, null);
         $payload['createdBy'] = $user['id'];
 
@@ -223,18 +223,6 @@ class ScheduleController
         }
 
         $body = AuthMiddleware::readJsonBody();
-
-        if ($user['role'] === ROLES['INSTRUCTOR']) {
-            $myInstId = (string) ($user['facultyProfileId'] ?? '');
-            if ($myInstId === '' || (string) $existing['instructorId'] !== $myInstId) {
-                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'You can only edit your own schedules.'], 403);
-            }
-            if (!empty($body['instructorId']) && (string) $body['instructorId'] !== $myInstId) {
-                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Instructors cannot reassign schedules to another instructor.'], 403);
-            }
-            $body['instructorId'] = $myInstId;
-        }
-
         $payload = self::validateAndBuildPayload($body, (int) $existing['id']);
         $updated = Schedule::updateById($existing['id'], $payload);
 
@@ -250,13 +238,6 @@ class ScheduleController
         $existing = Schedule::findById($id);
         if (!$existing) {
             AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Schedule not found.'], 404);
-        }
-
-        if ($user['role'] === ROLES['INSTRUCTOR']) {
-            $myInstId = (string) ($user['facultyProfileId'] ?? '');
-            if ($myInstId === '' || (string) $existing['instructorId'] !== $myInstId) {
-                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'You can only delete your own schedules.'], 403);
-            }
         }
 
         Schedule::deleteById($existing['id']);

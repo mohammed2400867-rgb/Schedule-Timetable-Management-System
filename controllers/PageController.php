@@ -57,10 +57,16 @@ class PageController
 
     public static function studentHomePage(): void
     {
+        $user = AuthMiddleware::currentUser();
+        $facId = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
+        $myFaculty = $facId > 0 ? Faculty::findById($facId) : null;
+
         self::render('student-home', [
             'title'       => 'My Dashboard — SchedMS',
             'activePage'  => 'student-home',
-            'facultyList' => Instructor::findAll(),
+            'myFaculty'   => $myFaculty,
+            'myCourses'   => $facId > 0 ? Course::findAll(null, $facId) : [],
+            'facultyList' => $facId > 0 ? Instructor::findAll(null, $facId) : [],
         ]);
     }
 
@@ -108,25 +114,36 @@ class PageController
 
     public static function scheduleListPage(): void
     {
+        $user = AuthMiddleware::currentUser();
+        $isAdmin = $user && $user['role'] === ROLES['ADMIN'];
+        $facId = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
+
         self::render('schedule-list', [
             'title'       => 'Schedule List — Schedule Timetable Management System',
             'activePage'  => 'schedule-list',
             'isMyView'    => false,
-            'faculties'   => Faculty::findAll(),
-            'instructors' => Instructor::findAllWithAccountStatus(),
-            'buildings'   => Building::findAll(),
+            'faculties'   => $isAdmin ? Faculty::findAll() : ($facId > 0 ? array_filter([Faculty::findById($facId)]) : []),
+            'instructors' => $isAdmin ? Instructor::findAllWithAccountStatus() : ($facId > 0 ? Instructor::findAll(null, $facId) : []),
+            'buildings'   => $isAdmin ? Building::findAll() : [],
         ]);
     }
 
     public static function mySchedulePage(): void
     {
+        $user = AuthMiddleware::currentUser();
+        $facId = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
+        $instId = !empty($user['facultyProfileId']) ? (int) $user['facultyProfileId'] : -1;
+
         self::render('schedule-list', [
-            'title'       => 'My Schedule — Schedule Timetable Management System',
-            'activePage'  => 'my-schedule',
-            'isMyView'    => true,
-            'faculties'   => Faculty::findAll(),
-            'instructors' => [],
-            'buildings'   => Building::findAll(),
+            'title'             => 'My Schedule — Schedule Timetable Management System',
+            'activePage'        => 'my-schedule',
+            'isMyView'          => true,
+            'myFaculty'         => $facId > 0 ? Faculty::findById($facId) : null,
+            'myTeachingCourses' => $instId > 0 ? Instructor::getCourses($instId) : [],
+            'facultyColleagues' => $facId > 0 ? Instructor::findAll(null, $facId) : [],
+            'faculties'         => [],
+            'instructors'       => [],
+            'buildings'         => [],
         ]);
     }
 

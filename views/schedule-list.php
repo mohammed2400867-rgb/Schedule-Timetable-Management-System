@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <?php require __DIR__ . '/partials/head.php'; ?>
-  <meta name="description" content="View and manage class schedules in the timetable system." />
+  <meta name="description" content="View class schedules in the timetable system." />
   <style>
     .modal-lg { max-width: 640px; width: 95%; }
     .conflict-alert {
@@ -28,13 +28,13 @@
       line-height: 1.6;
     }
     .form-control:disabled { opacity: .55; cursor: not-allowed; }
+    .pill-row { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.45rem; }
   </style>
 </head>
 <body>
 <?php
   $isAdmin      = $user && $user['role'] === ROLES['ADMIN'];
   $isInstructor = $user && $user['role'] === ROLES['INSTRUCTOR'];
-  $canManageRow = $isAdmin || $isInstructor;
   $isMyView     = !empty($isMyView) || $isInstructor;
 ?>
 <div class="app-layout">
@@ -45,7 +45,7 @@
       <div>
         <h1 class="page-title"><?= $isMyView ? '📋 My Schedule' : '📋 Schedule List' ?></h1>
         <p class="page-subtitle">
-          <?= $isMyView ? 'Set and view your own lectures only.' : 'All assigned schedules.' ?>
+          <?= $isMyView ? 'Your assigned lectures only (read-only).' : ($isAdmin ? 'All assigned schedules.' : 'Your faculty schedule (read-only).') ?>
           Total: <strong id="record-count">0</strong> records.
         </p>
       </div>
@@ -59,89 +59,43 @@
     </div>
 
     <?php if ($isInstructor): ?>
-      <div class="card" style="margin-bottom:1.5rem;">
-        <div class="card-title">🗓 Add My Lecture Schedule</div>
-        <div class="card-subtitle">
-          Schedule your own lectures (Sunday–Thursday, 7:00 AM – 6:00 PM). Conflicts with your existing classes or booked rooms are detected automatically.
+      <div class="grid-2" style="margin-bottom:1.5rem;">
+        <div class="card">
+          <div class="card-title">🏛️ My Faculty &amp; Courses</div>
+          <div class="card-subtitle">
+            Faculty: <strong><?= !empty($myFaculty) ? e($myFaculty['code'] . ' — ' . $myFaculty['name']) : 'Not assigned' ?></strong>
+          </div>
+          <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;">Courses You Teach</div>
+          <div class="pill-row">
+            <?php if (!empty($myTeachingCourses)): ?>
+              <?php foreach ($myTeachingCourses as $mc): ?>
+                <span class="badge badge-teal"><?= e($mc['code']) ?> — <?= e($mc['name']) ?></span>
+              <?php endforeach; ?>
+            <?php else: ?>
+              <span style="font-size:.82rem;color:var(--text-muted);">No courses assigned yet.</span>
+            <?php endif; ?>
+          </div>
         </div>
 
-        <div id="my-conflict-box" class="conflict-alert hidden" role="alert"></div>
-
-        <form id="my-schedule-form" novalidate>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="my-faculty">Faculty</label>
-              <select id="my-faculty" class="form-control" required>
-                <option value="">— Select Faculty —</option>
-                <?php foreach (($faculties ?? []) as $f): ?>
-                  <option value="<?= e($f['id']) ?>"><?= e($f['code']) ?> — <?= e($f['name']) ?></option>
-                <?php endforeach; ?>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="my-course">Course</label>
-              <select id="my-course" class="form-control" disabled required>
-                <option value="">— Select a Faculty first —</option>
-              </select>
-            </div>
+        <div class="card">
+          <div class="card-title">👥 Instructors in <?= !empty($myFaculty) ? e($myFaculty['name']) : 'My Faculty' ?></div>
+          <div class="card-subtitle">Fellow teaching staff in your faculty.</div>
+          <div class="pill-row">
+            <?php if (!empty($facultyColleagues)): ?>
+              <?php foreach ($facultyColleagues as $col): ?>
+                <span class="badge badge-purple">👤 <?= e($col['name']) ?> (<?= e($col['designation']) ?>)</span>
+              <?php endforeach; ?>
+            <?php else: ?>
+              <span style="font-size:.82rem;color:var(--text-muted);">No other instructors in this faculty yet.</span>
+            <?php endif; ?>
           </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="my-instructor-display">Instructor</label>
-              <input id="my-instructor-display" type="text" class="form-control" value="<?= e($user['name'] ?? $user['username']) ?>" disabled />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="my-day">Day of Week</label>
-              <select id="my-day" class="form-control" required>
-                <option value="">— Select Working Day —</option>
-                <?php foreach (DAYS as $d): ?>
-                  <option value="<?= e($d) ?>"><?= e($d) ?></option>
-                <?php endforeach; ?>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="my-start">Start Time <span style="opacity:.6;font-weight:400;">(7:00 AM – 6:00 PM)</span></label>
-              <input id="my-start" type="time" class="form-control" min="<?= e(UNI_START_TIME) ?>" max="<?= e(UNI_END_TIME) ?>" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="my-end">End Time <span style="opacity:.6;font-weight:400;">(7:00 AM – 6:00 PM)</span></label>
-              <input id="my-end" type="time" class="form-control" min="<?= e(UNI_START_TIME) ?>" max="<?= e(UNI_END_TIME) ?>" required />
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="my-building">Building</label>
-              <select id="my-building" class="form-control" required>
-                <option value="">— Select Building —</option>
-                <?php foreach (($buildings ?? []) as $b): ?>
-                  <option value="<?= e($b['id']) ?>"><?= e($b['name']) ?></option>
-                <?php endforeach; ?>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="my-room">Room</label>
-              <select id="my-room" class="form-control" disabled required>
-                <option value="">— Select a Building first —</option>
-              </select>
-            </div>
-          </div>
-
-          <div style="display:flex;gap:0.75rem;justify-content:flex-end;margin-top:0.5rem;">
-            <button type="reset" class="btn btn-secondary">↩️ Reset</button>
-            <button type="submit" class="btn btn-primary" id="btn-my-set">✅ Set My Schedule</button>
-          </div>
-        </form>
+        </div>
       </div>
     <?php endif; ?>
 
     <div class="card">
       <div class="table-toolbar">
-        <div class="card-title" style="margin:0"><?= $isMyView ? '📋 My Lectures' : '📋 All Schedules' ?></div>
+        <div class="card-title" style="margin:0"><?= $isMyView ? '📋 My Lectures' : '📋 Schedules' ?></div>
         <div class="flex gap-1 flex-center" style="flex-wrap:wrap;">
           <div class="search-input-wrap">
             <span class="search-icon">🔍</span>
@@ -183,7 +137,7 @@
               <th>End Time</th>
               <th>Room</th>
               <th>Building</th>
-              <?php if ($canManageRow): ?><th>Actions</th><?php endif; ?>
+              <?php if ($isAdmin): ?><th>Actions</th><?php endif; ?>
             </tr>
           </thead>
           <tbody id="table-body"></tbody>
@@ -193,7 +147,7 @@
       <div id="empty-state" class="empty-state hidden">
         <div class="empty-icon">📋</div>
         <p>
-          <?= $isMyView ? 'No lectures are currently assigned to you. Use the form above to add one.' : 'No schedules yet.' ?>
+          <?= $isMyView ? 'No lectures are currently assigned to you.' : 'No schedules found.' ?>
           <?php if ($isAdmin): ?> <a href="<?= e(url('/home')) ?>">Set your first schedule</a>.<?php endif; ?>
         </p>
       </div>
@@ -202,8 +156,8 @@
   </main>
 </div>
 
-<?php if ($canManageRow): ?>
-<!-- Edit Schedule Modal (Admin or Instructor editing own schedule) -->
+<?php if ($isAdmin): ?>
+<!-- Edit Schedule Modal (Admin only) -->
 <div id="edit-sched-modal" class="modal-overlay hidden">
   <div class="modal modal-lg">
     <div class="modal-title">✏️ Edit Schedule</div>
@@ -228,22 +182,15 @@
         </div>
       </div>
       <div class="form-row">
-        <?php if ($isAdmin): ?>
-          <div class="form-group">
-            <label class="form-label" for="edit-instructor">Instructor</label>
-            <select id="edit-instructor" class="form-control" required>
-              <option value="">— Select Instructor —</option>
-              <?php foreach (($instructors ?? []) as $inst): ?>
-                <option value="<?= e($inst['id']) ?>"><?= e($inst['name']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-        <?php else: ?>
-          <div class="form-group">
-            <label class="form-label" for="edit-instructor-readonly">Instructor</label>
-            <input id="edit-instructor-readonly" type="text" class="form-control" value="<?= e($user['name'] ?? $user['username']) ?>" disabled />
-          </div>
-        <?php endif; ?>
+        <div class="form-group">
+          <label class="form-label" for="edit-instructor">Instructor</label>
+          <select id="edit-instructor" class="form-control" required>
+            <option value="">— Select Instructor —</option>
+            <?php foreach (($instructors ?? []) as $inst): ?>
+              <option value="<?= e($inst['id']) ?>"><?= e($inst['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
         <div class="form-group">
           <label class="form-label" for="edit-day">Day of Week</label>
           <select id="edit-day" class="form-control" required>
@@ -287,9 +234,7 @@
     </form>
   </div>
 </div>
-<?php endif; ?>
 
-<?php if ($isAdmin): ?>
 <!-- Send Message Modal -->
 <div id="send-msg-modal" class="modal-overlay hidden">
   <div class="modal modal-lg">

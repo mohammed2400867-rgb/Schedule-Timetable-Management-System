@@ -114,19 +114,19 @@ function dispatchRequest(): void
         }
 
         if ($path === '/api/schedules' && $method === 'POST') {
-            $user = AuthMiddleware::requireRoleApi(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
+            $user = AuthMiddleware::requireAdmin();
             ScheduleController::create($user);
             return;
         }
 
         if (preg_match('#^/api/schedules/([^/]+)$#', $path, $m)) {
             if ($method === 'PUT' || $method === 'PATCH') {
-                $user = AuthMiddleware::requireRoleApi(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
+                $user = AuthMiddleware::requireAdmin();
                 ScheduleController::update($m[1], $user);
                 return;
             }
             if ($method === 'DELETE') {
-                $user = AuthMiddleware::requireRoleApi(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
+                $user = AuthMiddleware::requireAdmin();
                 ScheduleController::remove($m[1], $user);
                 return;
             }
@@ -159,7 +159,17 @@ function dispatchRequest(): void
 
         $instructorConfig = [
             'entityName' => 'Instructor',
-            'listFn'     => fn() => Instructor::findAllWithAccountStatus(),
+            'listFn'     => function () {
+                $user = AuthMiddleware::currentUser();
+                if ($user && ($user['role'] === ROLES['STUDENT'] || $user['role'] === ROLES['INSTRUCTOR'])) {
+                    $facId = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
+                    return Instructor::findAllWithAccountStatus($facId);
+                }
+                $facId = isset($_GET['facultyId']) && ctype_digit((string) $_GET['facultyId'])
+                    ? (int) $_GET['facultyId']
+                    : null;
+                return Instructor::findAllWithAccountStatus($facId);
+            },
             'fields'     => [
                 ['name' => 'name', 'label' => 'Full Name'],
                 ['name' => 'designation', 'label' => 'Designation'],
@@ -173,9 +183,17 @@ function dispatchRequest(): void
         $crudMap = [
             'faculties' => [
                 'model'      => Faculty::class,
-                'publicRead' => true, // needed on public Sign Up page
+                'publicRead' => true, // needed on public Sign Up page; scoped when logged in as Student/Instructor
                 'config'     => [
                     'entityName' => 'Faculty',
+                    'listFn'     => function () {
+                        $user = AuthMiddleware::currentUser();
+                        if ($user && ($user['role'] === ROLES['STUDENT'] || $user['role'] === ROLES['INSTRUCTOR'])) {
+                            $fac = !empty($user['facultyId']) ? Faculty::findById($user['facultyId']) : null;
+                            return $fac ? [$fac] : [];
+                        }
+                        return Faculty::findAll();
+                    },
                     'fields'     => [
                         ['name' => 'code', 'label' => 'Faculty Code'],
                         ['name' => 'name', 'label' => 'Faculty Name'],
@@ -184,10 +202,20 @@ function dispatchRequest(): void
             ],
             'courses' => [
                 'model'      => Course::class,
-                'publicRead' => true, // needed on public Sign Up page (filtered by facultyId)
+                'publicRead' => true, // needed on public Sign Up page; scoped when logged in
                 'config'     => [
                     'entityName' => 'Course',
                     'listFn'     => function () {
+                        $user = AuthMiddleware::currentUser();
+                        if ($user && $user['role'] === ROLES['STUDENT']) {
+                            $facId = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
+                            return Course::findAll(null, $facId);
+                        }
+                        if ($user && $user['role'] === ROLES['INSTRUCTOR']) {
+                            return !empty($user['facultyProfileId'])
+                                ? Instructor::getCourses($user['facultyProfileId'])
+                                : [];
+                        }
                         $facId = isset($_GET['facultyId']) && ctype_digit((string) $_GET['facultyId'])
                             ? (int) $_GET['facultyId']
                             : null;
@@ -208,13 +236,13 @@ function dispatchRequest(): void
             ],
             'instructors' => [
                 'model'      => Instructor::class,
-                'publicRead' => true, // needed on Student registration step 3
+                'publicRead' => false,
                 'config'     => $instructorConfig,
             ],
-            // Legacy alias for /api/faculty (used by student registration & backwards compat)
+            // Legacy alias for /api/faculty
             'faculty' => [
                 'model'      => Instructor::class,
-                'publicRead' => true,
+                'publicRead' => false,
                 'config'     => $instructorConfig,
             ],
             'rooms' => [
