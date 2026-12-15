@@ -38,12 +38,12 @@ async function loadSchedules() {
 }
 
 function renderSchedules() {
-  const search    = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+  const search = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
   const filterDay = document.getElementById('filter-day')?.value || '';
-  const countEl   = document.getElementById('record-count');
-  const tbody     = document.getElementById('table-body');
-  const emptyEl   = document.getElementById('empty-state');
-  const canEdit   = !auth.isStudent();
+  const countEl = document.getElementById('record-count');
+  const tbody = document.getElementById('table-body');
+  const emptyEl = document.getElementById('empty-state');
+  const canEdit = !auth.isStudent();
 
   let items = cachedSchedules;
   if (filterDay) items = items.filter(s => s.day === filterDay);
@@ -81,7 +81,7 @@ function renderSchedules() {
       <td><span class="badge badge-teal">${escHtml(s.subject || '—')}</span></td>
       <td><span class="badge ${dayBadge[s.day] || 'badge-teal'}">${escHtml(s.day || '—')}</span></td>
       <td>${escHtml(s.startTime || '—')}</td>
-      <td>${escHtml(s.endTime   || '—')}</td>
+      <td>${escHtml(s.endTime || '—')}</td>
       <td><span class="badge badge-amber">🚪 ${escHtml(s.room || '—')}</span></td>
       <td><span class="badge badge-blue">🏢 ${escHtml(s.building || '—')}</span></td>
       ${canEdit ? `<td><button type="button" class="btn btn-danger btn-sm btn-delete-sched" data-id="${escAttr(s.id)}">🗑 Delete</button></td>` : ''}
