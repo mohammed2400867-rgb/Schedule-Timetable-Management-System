@@ -40,6 +40,26 @@ class AuthController
             AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Invalid email/username or password.'], 401);
         }
 
+        $status = $user['status'] ?? 'active';
+        if ($status === 'pending') {
+            AuthMiddleware::jsonResponse([
+                'ok'  => false,
+                'msg' => 'Your instructor account is pending admin approval. Please wait until an administrator approves your account.',
+            ], 403);
+        }
+        if ($status === 'rejected') {
+            AuthMiddleware::jsonResponse([
+                'ok'  => false,
+                'msg' => 'Your account registration was declined by an administrator.',
+            ], 403);
+        }
+        if ($status !== 'active') {
+            AuthMiddleware::jsonResponse([
+                'ok'  => false,
+                'msg' => 'Your account is inactive. Please contact an administrator.',
+            ], 403);
+        }
+
         unset($user['password']);
         AuthMiddleware::setLoggedInUser($user);
 
@@ -58,18 +78,25 @@ class AuthController
     public static function register(): void
     {
         $body = AuthMiddleware::readJsonBody();
-        $name         = trim((string) ($body['name'] ?? ''));
-        $email        = strtolower(trim((string) ($body['email'] ?? '')));
-        $username     = strtolower(trim((string) ($body['username'] ?? '')));
-        $password     = (string) ($body['password'] ?? '');
-        $role         = self::normalizeRole($body['role'] ?? null);
-        $designation  = trim((string) ($body['designation'] ?? ''));
-        $department   = trim((string) ($body['department'] ?? ''));
-        $faculty      = trim((string) ($body['faculty'] ?? ''));
-        $courses      = $body['courses'] ?? [];
-        $instructorId = $body['instructorId'] ?? '';
+        $name            = trim((string) ($body['name'] ?? ''));
+        $email           = strtolower(trim((string) ($body['email'] ?? '')));
+        $username        = strtolower(trim((string) ($body['username'] ?? '')));
+        $password        = (string) ($body['password'] ?? '');
+        $confirmPassword = $body['confirmPassword'] ?? null;
+        $role            = self::normalizeRole($body['role'] ?? null);
+        $designation     = trim((string) ($body['designation'] ?? ''));
+        $facultyId       = trim((string) ($body['facultyId'] ?? ''));
+        $courseIds       = $body['courseIds'] ?? [];
 
-        if ($email === '' || $username === '' || $password === '' || !$role) {
+        // Never allow Admin sign-up from public registration
+        if ($role === ROLES['ADMIN']) {
+            AuthMiddleware::jsonResponse([
+                'ok'  => false,
+                'msg' => 'Public sign-up is only available for Instructors and Students.',
+            ], 403);
+        }
+
+        if ($name === '' || $email === '' || $username === '' || $password === '' || !$role) {
             AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'All required fields must be filled in.'], 400);
         }
 
@@ -89,16 +116,35 @@ class AuthController
             AuthMiddleware::jsonResponse(['ok' => false, 'msg' => $pwErr], 400);
         }
 
-        if ($role === ROLES['INSTRUCTOR'] && ($designation === '' || $department === '')) {
-            AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Please select both your designation and department.'], 400);
+        if ($confirmPassword !== null && $password !== (string) $confirmPassword) {
+            AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Passwords do not match.'], 400);
         }
 
-        if ($role === ROLES['STUDENT']) {
-            if ($faculty === '' || !array_key_exists($faculty, PROGRAMS)) {
-                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Please select a valid faculty.'], 400);
+        if ($facultyId === '' || !($facultyDoc = Faculty::findById($facultyId))) {
+            AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Please select a valid faculty.'], 400);
+        }
+
+        $validCourseIds = [];
+        if ($role === ROLES['INSTRUCTOR']) {
+            $allowedTitles = [
+                'Professor', 'Associate Professor', 'Assistant Professor',
+                'Senior Lecturer', 'Lecturer', 'Clinical Instructor', 'Teaching Assistant',
+            ];
+            if ($designation === '' || !in_array($designation, $allowedTitles, true)) {
+                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Please select a valid academic title.'], 400);
             }
-            if (!is_array($courses) || count($courses) === 0) {
-                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Please select at least one course.'], 400);
+            if (!is_array($courseIds) || count($courseIds) === 0) {
+                AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Please select at least one course you teach.'], 400);
+            }
+            foreach (array_unique(array_map('strval', $courseIds)) as $cid) {
+                $cDoc = Course::findById($cid);
+                if (!$cDoc || (string) $cDoc['facultyId'] !== (string) $facultyDoc['id']) {
+                    AuthMiddleware::jsonResponse([
+                        'ok'  => false,
+                        'msg' => 'All selected courses must belong to the selected faculty.',
+                    ], 400);
+                }
+                $validCourseIds[] = $cDoc['id'];
             }
         }
 
@@ -111,33 +157,43 @@ class AuthController
         }
 
         $facultyProfileId = null;
+        $status = 'active';
         if ($role === ROLES['INSTRUCTOR']) {
-            $prog = PROGRAMS[$department] ?? null;
+            $prog = PROGRAMS[$facultyDoc['name']] ?? null;
             $instructorDoc = Instructor::create([
-                'name'        => $name !== '' ? $name : $username,
+                'facultyId'   => $facultyDoc['id'],
+                'name'        => $name,
                 'designation' => $designation,
-                'department'  => $department,
+                'department'  => $facultyDoc['name'],
                 'email'       => $email,
                 'icon'        => $prog ? $prog['icon'] : '🧑‍🏫',
             ]);
             $facultyProfileId = $instructorDoc['id'];
+            Instructor::setCourses($facultyProfileId, $validCourseIds);
+            $status = 'pending';
         }
 
         $user = User::create([
-            'name'             => $name !== '' ? $name : $username,
+            'name'             => $name,
             'email'            => $email,
             'username'         => $username,
             'password'         => $password,
             'role'             => $role,
+            'status'           => $status,
             'designation'      => $role === ROLES['INSTRUCTOR'] ? $designation : '',
-            'department'       => $role === ROLES['INSTRUCTOR'] ? $department : '',
-            'faculty'          => $role === ROLES['STUDENT'] ? $faculty : '',
-            'courses'          => $role === ROLES['STUDENT'] ? array_map('strval', $courses) : [],
-            'instructorId'     => $role === ROLES['STUDENT'] && $instructorId ? $instructorId : null,
+            'department'       => $role === ROLES['INSTRUCTOR'] ? $facultyDoc['name'] : '',
+            'facultyId'        => $facultyDoc['id'],
+            'faculty'          => $facultyDoc['name'],
+            'courses'          => [],
+            'instructorId'     => null,
             'facultyProfileId' => $facultyProfileId,
         ]);
 
-        AuthMiddleware::jsonResponse(['ok' => true, 'user' => $user], 201);
+        AuthMiddleware::jsonResponse([
+            'ok'      => true,
+            'pending' => $status === 'pending',
+            'user'    => $user,
+        ], 201);
     }
 
     public static function logout(): void

@@ -22,9 +22,11 @@ class User
             'email'            => $row['email'],
             'username'         => $row['username'],
             'role'             => $row['role'],
+            'status'           => $row['status'] ?? 'active',
             'designation'      => $row['designation'] ?? '',
             'department'       => $row['department'] ?? '',
-            'faculty'          => $row['faculty'] ?? '',
+            'facultyId'        => !empty($row['faculty_id']) ? (string) $row['faculty_id'] : '',
+            'faculty'          => $row['faculty'] ?? ($row['faculty_name'] ?? ''),
             'courses'          => self::parseCourses($row['courses'] ?? '[]'),
             'instructorId'     => !empty($row['instructor_id']) ? (string) $row['instructor_id'] : '',
             'facultyProfileId' => !empty($row['faculty_profile_id']) ? (string) $row['faculty_profile_id'] : '',
@@ -43,12 +45,36 @@ class User
         return (int) ($row['total'] ?? 0);
     }
 
+    public static function countActiveAdmins(): int
+    {
+        $stmt = db()->prepare("SELECT COUNT(*) AS total FROM `users` WHERE role = 'Admin' AND status = 'active'");
+        $stmt->execute();
+        $row = $stmt->fetch();
+        return (int) ($row['total'] ?? 0);
+    }
+
+    public static function findAllWithDetails(): array
+    {
+        $stmt = db()->query(
+            'SELECT u.*, f.name AS faculty_name
+             FROM `users` u
+             LEFT JOIN `faculties` f ON f.id = u.faculty_id
+             ORDER BY FIELD(u.status, "pending", "active", "inactive", "rejected"), u.role ASC, u.name ASC'
+        );
+        return array_map([self::class, 'mapUser'], $stmt->fetchAll());
+    }
+
     public static function findById($id, bool $includePassword = false): ?array
     {
         if (!is_numeric($id) || (int) $id <= 0) {
             return null;
         }
-        $stmt = db()->prepare('SELECT * FROM `users` WHERE id = ? LIMIT 1');
+        $stmt = db()->prepare(
+            'SELECT u.*, f.name AS faculty_name
+             FROM `users` u
+             LEFT JOIN `faculties` f ON f.id = u.faculty_id
+             WHERE u.id = ? LIMIT 1'
+        );
         $stmt->execute([(int) $id]);
         $row = $stmt->fetch();
         return $row ? self::mapUser($row, $includePassword) : null;
@@ -73,7 +99,12 @@ class User
     public static function findByEmailOrUsername(string $identifier, bool $includePassword = false): ?array
     {
         $clean = strtolower(trim($identifier));
-        $stmt = db()->prepare('SELECT * FROM `users` WHERE email = ? OR username = ? LIMIT 1');
+        $stmt = db()->prepare(
+            'SELECT u.*, f.name AS faculty_name
+             FROM `users` u
+             LEFT JOIN `faculties` f ON f.id = u.faculty_id
+             WHERE u.email = ? OR u.username = ? LIMIT 1'
+        );
         $stmt->execute([$clean, $clean]);
         $row = $stmt->fetch();
         return $row ? self::mapUser($row, $includePassword) : null;
@@ -94,17 +125,21 @@ class User
     {
         $hashed = password_hash($data['password'], PASSWORD_BCRYPT);
         $coursesJson = json_encode(array_values($data['courses'] ?? []));
+        $facultyId = !empty($data['facultyId']) && is_numeric($data['facultyId'])
+            ? (int) $data['facultyId']
+            : null;
         $instructorId = !empty($data['instructorId']) && is_numeric($data['instructorId'])
             ? (int) $data['instructorId']
             : null;
         $facultyProfileId = !empty($data['facultyProfileId']) && is_numeric($data['facultyProfileId'])
             ? (int) $data['facultyProfileId']
             : null;
+        $status = $data['status'] ?? 'active';
 
         $stmt = db()->prepare(
             'INSERT INTO `users`
-             (name, email, username, password, role, designation, department, faculty, courses, instructor_id, faculty_profile_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+             (name, email, username, password, role, status, designation, department, faculty_id, faculty, courses, instructor_id, faculty_profile_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
             trim((string) $data['name']),
@@ -112,8 +147,10 @@ class User
             strtolower(trim((string) $data['username'])),
             $hashed,
             $data['role'],
+            $status,
             trim((string) ($data['designation'] ?? '')),
             trim((string) ($data['department'] ?? '')),
+            $facultyId,
             trim((string) ($data['faculty'] ?? '')),
             $coursesJson,
             $instructorId,
@@ -131,9 +168,23 @@ class User
         $sets = [];
         $params = [];
 
+        if (array_key_exists('status', $updates)) {
+            $sets[] = '`status` = ?';
+            $params[] = (string) $updates['status'];
+        }
+        if (array_key_exists('facultyId', $updates)) {
+            $sets[] = '`faculty_id` = ?';
+            $params[] = !empty($updates['facultyId']) && is_numeric($updates['facultyId'])
+                ? (int) $updates['facultyId']
+                : null;
+        }
         if (array_key_exists('faculty', $updates)) {
             $sets[] = '`faculty` = ?';
             $params[] = trim((string) $updates['faculty']);
+        }
+        if (array_key_exists('department', $updates)) {
+            $sets[] = '`department` = ?';
+            $params[] = trim((string) $updates['department']);
         }
         if (array_key_exists('courses', $updates)) {
             $sets[] = '`courses` = ?';
@@ -165,6 +216,16 @@ class User
         $hashed = password_hash($newPlain, PASSWORD_BCRYPT);
         $stmt = db()->prepare('UPDATE `users` SET `password` = ? WHERE id = ?');
         $stmt->execute([$hashed, (int) $id]);
+        return $stmt->rowCount() > 0;
+    }
+
+    public static function deleteById($id): bool
+    {
+        if (!is_numeric($id) || (int) $id <= 0) {
+            return false;
+        }
+        $stmt = db()->prepare('DELETE FROM `users` WHERE id = ?');
+        $stmt->execute([(int) $id]);
         return $stmt->rowCount() > 0;
     }
 

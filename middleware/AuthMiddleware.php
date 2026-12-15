@@ -35,8 +35,8 @@ class AuthMiddleware
         }
 
         $user = User::findById($userId);
-        if (!$user) {
-            unset($_SESSION['user_id']);
+        if (!$user || ($user['status'] ?? 'active') !== 'active') {
+            unset($_SESSION['user_id'], $_SESSION['role'], $_SESSION['faculty_id']);
             self::$cachedUser = null;
             return null;
         }
@@ -49,8 +49,9 @@ class AuthMiddleware
     {
         self::startSession();
         session_regenerate_id(true);
-        $_SESSION['user_id'] = $user['id'];
-        $_SESSION['role']    = $user['role'];
+        $_SESSION['user_id']    = $user['id'];
+        $_SESSION['role']       = $user['role'];
+        $_SESSION['faculty_id'] = $user['facultyId'] ?? null;
         self::$cachedUser = $user;
         self::$loaded = true;
     }
@@ -133,6 +134,22 @@ class AuthMiddleware
                 'ok'  => false,
                 'msg' => 'Access denied. Requires: ' . implode(' or ', $roles) . '.',
             ], 403);
+        }
+        return $user;
+    }
+
+    public static function requireAdmin(): array
+    {
+        return self::requireRoleApi(ROLES['ADMIN']);
+    }
+
+    public static function requireAdminPage(): array
+    {
+        $user = self::requireAuthPage();
+        if ($user['role'] !== ROLES['ADMIN']) {
+            http_response_code(403);
+            header('Location: ' . self::defaultHomeFor($user['role']));
+            exit;
         }
         return $user;
     }

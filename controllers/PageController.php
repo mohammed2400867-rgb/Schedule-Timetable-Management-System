@@ -21,7 +21,10 @@ class PageController
 
     public static function registerPage(): void
     {
-        self::render('register', ['title' => 'Sign Up — SchedMS']);
+        self::render('register', [
+            'title'     => 'Sign Up — SchedMS',
+            'faculties' => Faculty::findAll(),
+        ]);
     }
 
     public static function homePage(): void

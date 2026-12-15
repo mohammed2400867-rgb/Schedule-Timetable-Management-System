@@ -85,6 +85,11 @@ function db(): PDO
         if ($hasLegacySubjects) {
             executeSqlFile($bootstrap, __DIR__ . '/migration_v2.sql');
         }
+        // Auto-migrate v2 schema to v3 (`instructor_courses` / `users.status` / `audit_log`)
+        $hasInstructorCourses = (bool) $bootstrap->query("SHOW TABLES LIKE 'instructor_courses'")->fetch();
+        if (!$hasInstructorCourses) {
+            executeSqlFile($bootstrap, __DIR__ . '/migration_v3.sql');
+        }
     }
 
     $pdo = new PDO(

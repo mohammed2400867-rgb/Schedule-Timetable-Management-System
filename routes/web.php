@@ -173,7 +173,7 @@ function dispatchRequest(): void
         $crudMap = [
             'faculties' => [
                 'model'      => Faculty::class,
-                'publicRead' => false,
+                'publicRead' => true, // needed on public Sign Up page
                 'config'     => [
                     'entityName' => 'Faculty',
                     'fields'     => [
@@ -184,7 +184,7 @@ function dispatchRequest(): void
             ],
             'courses' => [
                 'model'      => Course::class,
-                'publicRead' => false,
+                'publicRead' => true, // needed on public Sign Up page (filtered by facultyId)
                 'config'     => [
                     'entityName' => 'Course',
                     'listFn'     => function () {

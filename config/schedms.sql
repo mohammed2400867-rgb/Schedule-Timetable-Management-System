@@ -1,5 +1,5 @@
 -- Schedule Timetable Management System (SchedMS)
--- XAMPP MySQL / MariaDB Schema (v2)
+-- XAMPP MySQL / MariaDB Schema (v3)
 
 CREATE DATABASE IF NOT EXISTS `schedms`
   DEFAULT CHARACTER SET utf8mb4
@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS `courses` (
 
 CREATE TABLE IF NOT EXISTS `instructors` (
   `id` INT NOT NULL AUTO_INCREMENT,
+  `faculty_id` INT NULL DEFAULT NULL,
   `name` VARCHAR(150) NOT NULL,
   `designation` VARCHAR(120) NOT NULL,
   `department` VARCHAR(120) NOT NULL DEFAULT '',
@@ -39,7 +40,17 @@ CREATE TABLE IF NOT EXISTS `instructors` (
   `icon` VARCHAR(32) NOT NULL DEFAULT '',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  INDEX `idx_instructors_faculty` (`faculty_id`),
+  CONSTRAINT `fk_instructors_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculties` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `instructor_courses` (
+  `instructor_id` INT NOT NULL,
+  `course_id` INT NOT NULL,
+  PRIMARY KEY (`instructor_id`, `course_id`),
+  CONSTRAINT `fk_ic_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `instructors` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_ic_course`     FOREIGN KEY (`course_id`)     REFERENCES `courses` (`id`)     ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `buildings` (
@@ -69,8 +80,10 @@ CREATE TABLE IF NOT EXISTS `users` (
   `username` VARCHAR(100) NOT NULL,
   `password` VARCHAR(255) NOT NULL,
   `role` ENUM('Admin', 'Instructor', 'Student') NOT NULL,
+  `status` ENUM('active', 'pending', 'rejected', 'inactive') NOT NULL DEFAULT 'active',
   `designation` VARCHAR(120) NOT NULL DEFAULT '',
   `department` VARCHAR(120) NOT NULL DEFAULT '',
+  `faculty_id` INT NULL DEFAULT NULL,
   `faculty` VARCHAR(120) NOT NULL DEFAULT '',
   `courses` TEXT NOT NULL,
   `instructor_id` INT NULL DEFAULT NULL,
@@ -80,6 +93,8 @@ CREATE TABLE IF NOT EXISTS `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_users_email` (`email`),
   UNIQUE KEY `uq_users_username` (`username`),
+  INDEX `idx_users_faculty` (`faculty_id`),
+  CONSTRAINT `fk_users_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculties` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_users_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `instructors` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_users_faculty_profile` FOREIGN KEY (`faculty_profile_id`) REFERENCES `instructors` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -128,4 +143,18 @@ CREATE TABLE IF NOT EXISTS `messages` (
   CONSTRAINT `fk_msg_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_msg_receiver` FOREIGN KEY (`receiver_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_msg_schedule` FOREIGN KEY (`schedule_id`) REFERENCES `schedules` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `audit_log` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `admin_id` INT NULL DEFAULT NULL,
+  `admin_name` VARCHAR(150) NOT NULL DEFAULT '',
+  `action` VARCHAR(100) NOT NULL,
+  `target_type` VARCHAR(60) NOT NULL DEFAULT '',
+  `target_id` VARCHAR(60) NOT NULL DEFAULT '',
+  `details` TEXT NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  INDEX `idx_audit_created` (`created_at`),
+  CONSTRAINT `fk_audit_admin` FOREIGN KEY (`admin_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
