@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<?php require _DIR_ . '/partials/head.php'; ?>
+<?php require __DIR__ . '/partials/head.php'; ?>
   <style>
     .role-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.65rem; margin-bottom:1.5rem; }
     .role-card {
@@ -96,7 +96,7 @@
   </div>
 </div>
 
-<?php require _DIR_ . '/partials/scripts.php'; ?>
+<?php require __DIR__ . '/partials/scripts.php'; ?>
 <script src="<?= e(url('/public/js/login.js')) ?>"></script>
 
 </body>

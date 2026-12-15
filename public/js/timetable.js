@@ -29,13 +29,13 @@ async function loadTimetableData() {
     const facultyEl = document.getElementById('filter-faculty');
     if (facultyEl && facRes.ok) {
         facultyEl.innerHTML = '<option value="">All Faculty</option>' +
-            (facRes.items || []).map(f => <option value="${escAttr(f.id)}">${escHtml(f.name)}</option>).join('');
+            (facRes.items || []).map(f => `<option value="${escAttr(f.id)}">${escHtml(f.name)}</option>`).join('');
     }
 
     const courseEl = document.getElementById('filter-course');
     if (courseEl && courseRes.ok) {
         courseEl.innerHTML = '<option value="">All Courses</option>' +
-            (courseRes.items || []).map(c => <option value="${escAttr(c.id)}">${escHtml(c.code)} — ${escHtml(c.name)}</option>).join('');
+            (courseRes.items || []).map(c => `<option value="${escAttr(c.id)}">${escHtml(c.code)} — ${escHtml(c.name)}</option>`).join('');
     }
 }
 
@@ -51,7 +51,7 @@ function buildTimetable(filterFaculty = '', filterCourse = '') {
     if (!gridEl) return;
 
     if (!ttTimes.length) {
-        gridEl.innerHTML = <div class="empty-state"><div class="empty-icon">⏰</div><p>No time slots defined. Add time slots first.</p></div>;
+        gridEl.innerHTML = `<div class="empty-state"><div class="empty-icon">⏰</div><p>No time slots defined. Add time slots first.</p></div>`;
         return;
     }
 
@@ -61,7 +61,7 @@ function buildTimetable(filterFaculty = '', filterCourse = '') {
         <thead>
           <tr>
             <th style="min-width:110px;">⏰ Time Slot</th>
-            ${DAYS.map(d => <th>${escHtml(d)}</th>).join('')}
+            ${DAYS.map(d => `<th>${escHtml(d)}</th>`).join('')}
           </tr>
         </thead>
         <tbody>
@@ -96,7 +96,7 @@ function buildTimetable(filterFaculty = '', filterCourse = '') {
                 });
                 html += '</td>';
             } else {
-                html += <td><div class="timetable-empty">—</div></td>;
+                html += `<td><div class="timetable-empty">—</div></td>`;
             }
         });
 

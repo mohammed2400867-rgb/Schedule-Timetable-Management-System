@@ -72,17 +72,17 @@ function seedIfEmpty(): void
     }
 }
 
-if (PHP_SAPI === 'cli' && realpath($SERVER['SCRIPT_FILENAME'] ?? '') === __FILE_) {
-    require_once _DIR_ . '/config/constants.php';
-    require_once _DIR_ . '/config/db.php';
-    require_once _DIR_ . '/models/BaseModel.php';
-    require_once _DIR_ . '/models/User.php';
-    require_once _DIR_ . '/models/Subject.php';
-    require_once _DIR_ . '/models/Faculty.php';
-    require_once _DIR_ . '/models/Course.php';
-    require_once _DIR_ . '/models/Room.php';
-    require_once _DIR_ . '/models/Building.php';
-    require_once _DIR_ . '/models/TimeSlot.php';
+if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    require_once __DIR__ . '/config/constants.php';
+    require_once __DIR__ . '/config/db.php';
+    require_once __DIR__ . '/models/BaseModel.php';
+    require_once __DIR__ . '/models/User.php';
+    require_once __DIR__ . '/models/Subject.php';
+    require_once __DIR__ . '/models/Faculty.php';
+    require_once __DIR__ . '/models/Course.php';
+    require_once __DIR__ . '/models/Room.php';
+    require_once __DIR__ . '/models/Building.php';
+    require_once __DIR__ . '/models/TimeSlot.php';
 
     db();
     seedIfEmpty();
