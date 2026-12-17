@@ -20,9 +20,9 @@ $buildingOptions = array_map(fn($b) => ['value' => $b['id'], 'label' => $b['name
 <script src="<?= e(assetUrl('/public/js/manage.js')) ?>"></script>
 <script>
   initManagePage({
-    activePage: 'rooms',
-    endpoint: '/api/rooms',
-    entityName: 'Room',
+    activePage: 'ROMS',
+    endpoint: '//ROOMS',
+    entityName: 'ROOMS',
     fields: [
       {
         name: 'buildingId',
