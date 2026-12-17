@@ -126,8 +126,6 @@ function setupScheduleForm() {
       return;
     }
 
-    toast.success('✅ Schedule set successfully!');
-    form.reset();
-    await refreshStats();
+    
   });
 }
