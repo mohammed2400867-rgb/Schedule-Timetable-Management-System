@@ -53,15 +53,7 @@
 <?php require __DIR__ . '/partials/sidebar.php'; ?>
   <main class="main-content">
 
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">👤 Instructors Directory</h1>
-        <p class="page-subtitle">Manage instructors, teaching staff profiles, and academic departments.</p>
-      </div>
-      <div class="page-header-actions">
-        <a href="<?= e(url('/home')) ?>" class="btn btn-secondary">← Dashboard</a>
-      </div>
-    </div>
+    
 
     <div class="card" style="margin-bottom:1.5rem;">
       <div class="section-heading">
