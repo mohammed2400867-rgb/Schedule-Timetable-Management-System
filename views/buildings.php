@@ -7,9 +7,7 @@
 <body>
 <?php
 $pageIcon = '🏢';
-$singularLabel = 'Building';
-$pluralLabel = 'Buildings';
-$countLabel = 'buildings';
+
 $subtitle = 'Add, view and remove campus buildings.';
 $formSubtitle = 'Enter the building name.';
 $headers = ['Building Name'];
