@@ -5,22 +5,6 @@ let activeFaculty = null;
 let cachedDoctors = [];
 const GRAD_CLASSES = ['av-0', 'av-1', 'av-2', 'av-3', 'av-4', 'av-5', 'av-6', 'av-7'];
 
-function buildFacultyDeptGrid() {
-  const grid = document.getElementById('fac-dept-grid');
-  if (!grid) return;
-  grid.innerHTML = Object.entries(PROGRAMS).map(([name, prog]) => {
-    const isActive = activeFaculty === name;
-    return `
-      <div class="fac-dept-card${isActive ? ' active' : ''}"
-           data-faculty="${escAttr(name)}"
-           role="button" tabindex="0"
-           title="${escAttr(name)} — ${prog.courses.length} courses">
-        <span class="fdc-icon">${prog.icon}</span>
-        <span class="fdc-name">${escHtml(name)}</span>
-        <span class="fdc-count">${prog.courses.length} courses</span>
-      </div>`;
-  }).join('');
-}
 
 function showCoursesPanel(facultyName) {
   const prog = PROGRAMS[facultyName];
