@@ -4,16 +4,7 @@
 <?php require __DIR__ . '/partials/head.php'; ?>
   <meta name="description" content="Admin dashboard to set and manage class schedules." />
   <style>
-    .conflict-alert {
-      background: rgba(239,68,68,.12);
-      border: 1px solid rgba(239,68,68,.4);
-      border-radius: var(--radius-sm);
-      padding: .85rem 1rem;
-      margin-bottom: 1rem;
-      color: #fca5a5;
-      font-size: .86rem;
-      line-height: 1.55;
-    }
+  
     .conflict-alert strong { color: var(--danger); display: block; margin-bottom: .25rem; }
     .conflict-alert ul { margin: 0; padding-left: 1.25rem; }
     .form-control:disabled { opacity: .55; cursor: not-allowed; }
