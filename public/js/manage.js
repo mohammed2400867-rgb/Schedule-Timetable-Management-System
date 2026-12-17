@@ -33,11 +33,7 @@ function buildManageFieldInputs(fields, prefix = 'field') {
 }
 
 function initManagePage(config) {
-  const formEl     = document.getElementById('manage-form');
-  const tableBody  = document.getElementById('table-body');
-  const emptyEl    = document.getElementById('empty-state');
-  const countEl    = document.getElementById('record-count');
-  const searchEl   = document.getElementById('search-input');
+  
 
 
   let cachedItems = [];
