@@ -16,15 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-async function loadSchedules() {
-  const res = await api.get('/api/schedules');
-  if (!res.ok) {
-    toast.error(res.msg || 'Failed to load schedules.');
-    return;
-  }
-  cachedSchedules = res.items || [];
-  renderSchedules();
-}
+
 
 function renderSchedules() {
   const search      = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
