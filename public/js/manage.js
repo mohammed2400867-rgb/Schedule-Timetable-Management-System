@@ -39,9 +39,6 @@ function initManagePage(config) {
   const countEl    = document.getElementById('record-count');
   const searchEl   = document.getElementById('search-input');
 
-  const editModal  = document.getElementById('edit-manage-modal');
-  const editForm   = document.getElementById('edit-manage-form');
-  const editFields = document.getElementById('edit-form-fields');
 
   let cachedItems = [];
 
