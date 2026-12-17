@@ -51,11 +51,7 @@
         <div class="stat-value" id="stat-instructors"><?= (int) $stats['instructors'] ?></div>
         <div class="stat-label">Instructors</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon amber">🚪</div>
-        <div class="stat-value" id="stat-rooms"><?= (int) $stats['rooms'] ?></div>
-        <div class="stat-label">Rooms</div>
-      </div>
+      
       <div class="stat-card">
         <div class="stat-icon blue">🏢</div>
         <div class="stat-value" id="stat-buildings"><?= (int) $stats['buildings'] ?></div>
