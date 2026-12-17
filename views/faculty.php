@@ -81,7 +81,14 @@
 
       <div class="fac-dept-grid" id="fac-dept-grid"></div>
 
-      
+      <div id="courses-panel" class="courses-panel hidden" style="margin-top:1rem;">
+        <div class="courses-panel-title">
+          <span id="courses-panel-icon"></span>
+          <span id="courses-panel-title">Courses</span>
+        </div>
+        <div class="courses-list" id="courses-list"></div>
+      </div>
+    </div>
     <div class="card">
       <div class="section-heading">
         👨‍⚕️ Doctors &amp; Instructors

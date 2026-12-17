@@ -7,7 +7,9 @@
 <body>
 <?php
 $pageIcon = '📚';
-
+$singularLabel = 'Subject';
+$pluralLabel = 'Subjects';
+$countLabel = 'subjects';
 $subtitle = 'Add, view and remove academic subjects.';
 $formSubtitle = 'Enter the subject code and description below.';
 $headers = ['Subject Code', 'Description'];

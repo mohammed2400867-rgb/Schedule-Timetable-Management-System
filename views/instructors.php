@@ -39,7 +39,14 @@
     .add-dr-form { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; align-items: end; }
     @media(max-width: 600px) { .add-dr-form { grid-template-columns: 1fr; } }
     .add-dr-form .form-group { margin-bottom: 0; }
-    
+    .av-0 { background: linear-gradient(135deg,#00d4ff,#7c3aed); }
+    .av-1 { background: linear-gradient(135deg,#7c3aed,#a78bfa); }
+    .av-2 { background: linear-gradient(135deg,#10b981,#34d399); }
+    .av-3 { background: linear-gradient(135deg,#f59e0b,#ef4444); }
+    .av-4 { background: linear-gradient(135deg,#3b82f6,#00d4ff); }
+    .av-5 { background: linear-gradient(135deg,#ef4444,#f59e0b); }
+    .av-6 { background: linear-gradient(135deg,#a78bfa,#10b981); }
+    .av-7 { background: linear-gradient(135deg,#00d4ff,#10b981); }
     .empty-drs { text-align: center; padding: 2rem; color: var(--text-muted); font-size: .88rem; border: 1px dashed var(--border); border-radius: var(--radius-md); }
     .empty-drs .empty-icon { font-size: 2.5rem; margin-bottom: .5rem; }
     select.form-control option { background: #0d1526; }
@@ -53,6 +60,15 @@
 <?php require __DIR__ . '/partials/sidebar.php'; ?>
   <main class="main-content">
 
+  <div class="page-header">
+      <div>
+        <h1 class="page-title">👤 Instructors Directory</h1>
+        <p class="page-subtitle">Manage instructors, teaching staff profiles, and academic departments.</p>
+      </div>
+      <div class="page-header-actions">
+        <a href="<?= e(url('/home')) ?>" class="btn btn-secondary">← Dashboard</a>
+      </div>
+    </div>
     
 
     <div class="card" style="margin-bottom:1.5rem;">

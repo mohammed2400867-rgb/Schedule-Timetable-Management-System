@@ -8,7 +8,8 @@
 <?php
 $pageIcon = '📚';
 $singularLabel = 'Course';
-
+$pluralLabel = 'Courses';
+$countLabel = 'courses';
 $subtitle = 'Add, view and remove courses belonging to each faculty.';
 $formSubtitle = 'Select the faculty, then enter the course code and name.';
 $headers = ['Course Code', 'Course Name', 'Faculty'];

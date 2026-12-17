@@ -52,5 +52,17 @@
   </main>
 </div>
 
-
+<!-- Edit Modal -->
+<div id="edit-manage-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit <?= e($singularLabel) ?></div>
+    <form id="edit-manage-form" novalidate>
+      <input type="hidden" id="edit-manage-id" />
+      <div id="edit-form-fields"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-manage-edit">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-manage-edit">💾 Save Changes</button>
+      </div>
+    </form>
+  </div>
 </div>
