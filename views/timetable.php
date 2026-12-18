@@ -42,25 +42,38 @@
     </div>
 
     <?php if ($isStudent): ?>
-      <div style="display:flex;align-items:center;gap:0.75rem;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:0.75rem 1rem;margin-bottom:1.25rem;font-size:0.85rem;color:var(--success);">
+      <div style="display:flex;align-items:center;gap:0.75rem;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:0.75rem 1rem;margin-bottom:1.25rem;font-size:0.85rem;color:var(--success);flex-wrap:wrap;">
         <span style="font-size:1.2rem;">🎓</span>
-        <span>Welcome, <strong><?= e($user['username']) ?></strong>! You are viewing the class timetable in <strong>read-only</strong> mode.</span>
+        <span>
+          Welcome, <strong><?= e($user['username']) ?></strong>!
+          <?php if (!empty($myFaculty)): ?>
+            Faculty: <strong><?= e($myFaculty['code'] . ' — ' . $myFaculty['name']) ?></strong> &bull;
+          <?php endif; ?>
+          Viewing your faculty timetable in <strong>read-only</strong> mode.
+        </span>
       </div>
     <?php elseif ($isInstructor): ?>
-      <div style="display:flex;align-items:center;gap:0.75rem;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.3);border-radius:10px;padding:0.75rem 1rem;margin-bottom:1.25rem;font-size:0.85rem;color:#a78bfa;">
+      <div style="display:flex;align-items:center;gap:0.75rem;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.3);border-radius:10px;padding:0.75rem 1rem;margin-bottom:1.25rem;font-size:0.85rem;color:#a78bfa;flex-wrap:wrap;">
         <span style="font-size:1.2rem;">🧑‍🏫</span>
-        <span>Showing <strong>your personal weekly timetable</strong> only.</span>
+        <span>
+          Showing <strong>your personal weekly timetable</strong>
+          <?php if (!empty($myFaculty)): ?>
+            (🏛️ <strong><?= e($myFaculty['name']) ?></strong>)
+          <?php endif; ?>.
+        </span>
       </div>
     <?php endif; ?>
 
     <div class="card timetable-filters" style="margin-bottom:1.25rem;padding:1.25rem;">
       <div class="flex flex-center gap-2" style="flex-wrap:wrap;">
+        <?php if ($isAdmin): ?>
         <div class="form-group" style="margin:0;flex:1;min-width:180px;">
           <label class="form-label" for="filter-faculty">Filter by Faculty</label>
           <select id="filter-faculty" class="form-control">
             <option value="">All Faculties</option>
           </select>
         </div>
+        <?php endif; ?>
         <?php if (!$isInstructor): ?>
         <div class="form-group" style="margin:0;flex:1;min-width:180px;">
           <label class="form-label" for="filter-instructor">Filter by Instructor</label>

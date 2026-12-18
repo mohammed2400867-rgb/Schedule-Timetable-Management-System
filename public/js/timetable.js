@@ -39,28 +39,29 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function loadTimetableData() {
+  const facultyEl = document.getElementById('filter-faculty');
+  const instEl    = document.getElementById('filter-instructor');
+  const courseEl  = document.getElementById('filter-course');
+
   const [schedRes, facRes, instRes, courseRes] = await Promise.all([
     api.get('/api/schedules'),
-    api.get('/api/faculties'),
-    api.get('/api/instructors'),
-    api.get('/api/courses'),
+    facultyEl ? api.get('/api/faculties')   : Promise.resolve({ ok: false }),
+    instEl    ? api.get('/api/instructors') : Promise.resolve({ ok: false }),
+    courseEl  ? api.get('/api/courses')     : Promise.resolve({ ok: false }),
   ]);
 
   ttSchedules = schedRes.ok ? (schedRes.items || []) : [];
 
-  const facultyEl = document.getElementById('filter-faculty');
   if (facultyEl && facRes.ok) {
     facultyEl.innerHTML = '<option value="">All Faculties</option>' +
       (facRes.items || []).map(f => `<option value="${escAttr(f.id)}">${escHtml(f.name)}</option>`).join('');
   }
 
-  const instEl = document.getElementById('filter-instructor');
   if (instEl && instRes.ok) {
     instEl.innerHTML = '<option value="">All Instructors</option>' +
       (instRes.items || []).map(i => `<option value="${escAttr(i.id)}">${escHtml(i.name)}</option>`).join('');
   }
 
-  const courseEl = document.getElementById('filter-course');
   if (courseEl && courseRes.ok) {
     courseEl.innerHTML = '<option value="">All Courses</option>' +
       (courseRes.items || []).map(c => `<option value="${escAttr(c.id)}">${escHtml(c.code)} — ${escHtml(c.name)}</option>`).join('');

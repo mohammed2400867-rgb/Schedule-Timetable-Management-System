@@ -35,7 +35,10 @@ class Course extends BaseModel
                 FROM `courses` c
                 LEFT JOIN `faculties` f ON f.id = c.faculty_id';
         $params = [];
-        if ($facultyId !== null && $facultyId > 0) {
+        if ($facultyId !== null) {
+            if ($facultyId <= 0) {
+                return [];
+            }
             $sql .= ' WHERE c.faculty_id = ?';
             $params[] = $facultyId;
         }

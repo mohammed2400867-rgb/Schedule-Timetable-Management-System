@@ -53,15 +53,15 @@ class Schedule
             $where[] = '`instructor_id` = ?';
             $params[] = (int) $filter['instructorId'];
         }
-        if (!empty($filter['facultyId'])) {
-            if (!is_numeric($filter['facultyId'])) {
+        if (array_key_exists('facultyId', $filter)) {
+            if (!is_numeric($filter['facultyId']) || (int) $filter['facultyId'] <= 0) {
                 return [];
             }
             $where[] = '`faculty_id` = ?';
             $params[] = (int) $filter['facultyId'];
         }
-        if (!empty($filter['courseId'])) {
-            if (!is_numeric($filter['courseId'])) {
+        if (array_key_exists('courseId', $filter)) {
+            if (!is_numeric($filter['courseId']) || (int) $filter['courseId'] <= 0) {
                 return [];
             }
             $where[] = '`course_id` = ?';

@@ -218,7 +218,8 @@ class AuthController
         $body = AuthMiddleware::readJsonBody();
         $updates = [];
 
-        if (array_key_exists('faculty', $body)) {
+        // Students and Instructors are locked to their assigned faculty; only Admin can reassign faculties.
+        if ($user['role'] === ROLES['ADMIN'] && array_key_exists('faculty', $body)) {
             $fac = trim((string) $body['faculty']);
             if ($fac !== '' && !array_key_exists($fac, PROGRAMS)) {
                 AuthMiddleware::jsonResponse(['ok' => false, 'msg' => 'Invalid faculty selected.'], 400);
@@ -230,7 +231,7 @@ class AuthController
             $updates['courses'] = array_map('strval', $body['courses']);
         }
 
-        if (array_key_exists('instructorId', $body)) {
+        if ($user['role'] === ROLES['ADMIN'] && array_key_exists('instructorId', $body)) {
             $updates['instructorId'] = $body['instructorId'] ?: null;
         }
 

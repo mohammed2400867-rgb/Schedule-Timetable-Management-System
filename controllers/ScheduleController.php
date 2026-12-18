@@ -29,10 +29,11 @@ class ScheduleController
         }
 
         if ($user['role'] === ROLES['INSTRUCTOR']) {
-            // Instructors see ONLY their own lectures
+            // Instructors see ONLY their own lectures within their own faculty (any requested facultyId is ignored)
             $filter['instructorId'] = !empty($user['facultyProfileId']) ? (int) $user['facultyProfileId'] : -1;
+            $filter['facultyId']    = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
         } elseif ($user['role'] === ROLES['STUDENT']) {
-            // Students see ONLY schedules belonging to their own faculty
+            // Students see ONLY schedules belonging to their own faculty (any requested facultyId is ignored)
             $filter['facultyId'] = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
             if (!empty($_GET['instructorId'])) {
                 $filter['instructorId'] = $_GET['instructorId'];

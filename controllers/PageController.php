@@ -122,7 +122,7 @@ class PageController
             'title'       => 'Schedule List — Schedule Timetable Management System',
             'activePage'  => 'schedule-list',
             'isMyView'    => false,
-            'faculties'   => $isAdmin ? Faculty::findAll() : ($facId > 0 ? array_filter([Faculty::findById($facId)]) : []),
+            'faculties'   => $isAdmin ? Faculty::findAll() : [],
             'instructors' => $isAdmin ? Instructor::findAllWithAccountStatus() : ($facId > 0 ? Instructor::findAll(null, $facId) : []),
             'buildings'   => $isAdmin ? Building::findAll() : [],
         ]);
@@ -149,18 +149,27 @@ class PageController
 
     public static function timetablePage(): void
     {
+        $user = AuthMiddleware::currentUser();
+        $facId = ($user && $user['role'] !== ROLES['ADMIN'] && !empty($user['facultyId']))
+            ? (int) $user['facultyId']
+            : 0;
+
         self::render('timetable', [
             'title'      => 'Timetable — Schedule Timetable Management System',
             'activePage' => 'timetable',
+            'myFaculty'  => $facId > 0 ? Faculty::findById($facId) : null,
         ]);
     }
 
     public static function messagesPage(): void
     {
+        $user = AuthMiddleware::currentUser();
+        $isAdmin = $user && $user['role'] === ROLES['ADMIN'];
+
         self::render('messages', [
             'title'       => 'Messages — Schedule Timetable Management System',
             'activePage'  => 'messages',
-            'instructors' => Instructor::findAllWithAccountStatus(),
+            'instructors' => $isAdmin ? Instructor::findAllWithAccountStatus() : [],
         ]);
     }
 

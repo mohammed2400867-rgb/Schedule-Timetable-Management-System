@@ -42,7 +42,10 @@ class Instructor extends BaseModel
                 FROM `instructors` i
                 LEFT JOIN `faculties` f ON f.id = i.faculty_id';
         $params = [];
-        if ($facultyId !== null && $facultyId > 0) {
+        if ($facultyId !== null) {
+            if ($facultyId <= 0) {
+                return [];
+            }
             $sql .= ' WHERE i.faculty_id = ?';
             $params[] = $facultyId;
         }
@@ -76,7 +79,10 @@ class Instructor extends BaseModel
                 LEFT JOIN `faculties` f ON f.id = i.faculty_id
                 LEFT JOIN `users` u ON u.faculty_profile_id = i.id AND u.role = "Instructor"';
         $params = [];
-        if ($facultyId !== null && $facultyId > 0) {
+        if ($facultyId !== null) {
+            if ($facultyId <= 0) {
+                return [];
+            }
             $sql .= ' WHERE i.faculty_id = ?';
             $params[] = $facultyId;
         }
