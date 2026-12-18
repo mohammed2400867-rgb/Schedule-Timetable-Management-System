@@ -79,6 +79,12 @@ try {
     db();
     seedIfEmpty();
     dispatchRequest();
-} catch (Throwable $e) {
+} /*catch (Throwable $e) {
     handleAppException($e);
+}*/
+catch (Throwable $e) {
+    echo '<pre>';
+    echo $e->getMessage();
+    echo '</pre>';
+    exit;
 }
