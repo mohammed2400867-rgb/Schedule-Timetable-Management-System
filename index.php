@@ -1,6 +1,6 @@
 <?php
 
-die('DEBUG: CORRECT INDEX.PHP IS RUNNING');
+//die('DEBUG: CORRECT INDEX.PHP IS RUNNING');
 /**
  * Front Controller — Schedule Timetable Management System (SchedMS)
  * Pure PHP + XAMPP MySQL MVC entrypoint.
