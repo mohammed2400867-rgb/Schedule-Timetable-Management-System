@@ -14,14 +14,14 @@ define('ROLE_META', [
         'label'   => 'Administrator',
         'emoji'   => '🛡️',
         'navKeys' => [
-            'home', 'semesters', 'plans', 'users', 'faculties', 'courses', 'instructors',
+            'home', 'semesters', 'plans', 'requests', 'users', 'faculties', 'courses', 'instructors',
             'rooms', 'buildings', 'schedule-list', 'timetable', 'messages', 'audit-log',
         ],
     ],
     'Instructor' => [
         'label'   => 'Instructor',
         'emoji'   => '🧑‍🏫',
-        'navKeys' => ['my-schedule', 'timetable', 'messages'],
+        'navKeys' => ['my-schedule', 'timetable', 'instructor-requests', 'messages'],
     ],
     'Student' => [
         'label'   => 'Student',

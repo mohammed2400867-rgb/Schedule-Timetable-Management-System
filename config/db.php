@@ -207,6 +207,11 @@ function db(): PDO
         if (!$hasPlans) {
             executeSqlFile($bootstrap, __DIR__ . '/migration_v7_plans.sql');
         }
+        // Auto-migrate v7 schema to v8 (`schedule_requests`)
+        $hasSchedReqs = (bool) $bootstrap->query("SHOW TABLES LIKE 'schedule_requests'")->fetch();
+        if (!$hasSchedReqs) {
+            executeSqlFile($bootstrap, __DIR__ . '/migration_v8_schedule_requests.sql');
+        }
     }
 
     $pdo = new PDO(

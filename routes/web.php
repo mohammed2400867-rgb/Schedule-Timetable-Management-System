@@ -163,6 +163,28 @@ function dispatchRequest(): void
             return;
         }
 
+        // ── Instructor Schedule Requests API (/api/schedule-requests*) ───
+        if ($path === '/api/schedule-requests/check-conflicts' && $method === 'POST') {
+            $inst = AuthMiddleware::requireRoleApi(ROLES['INSTRUCTOR']);
+            ScheduleRequestController::checkConflicts($inst);
+            return;
+        }
+        if ($path === '/api/schedule-requests' && $method === 'GET') {
+            $user = AuthMiddleware::requireRoleApi(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
+            ScheduleRequestController::list($user);
+            return;
+        }
+        if ($path === '/api/schedule-requests' && $method === 'POST') {
+            $inst = AuthMiddleware::requireRoleApi(ROLES['INSTRUCTOR']);
+            ScheduleRequestController::create($inst);
+            return;
+        }
+        if (preg_match('#^/api/schedule-requests/([^/]+)/decide$#', $path, $m) && $method === 'POST') {
+            $admin = AuthMiddleware::requireAdmin();
+            ScheduleRequestController::decide($admin, $m[1]);
+            return;
+        }
+
         // ── Schedule Plans API (/api/plans*) ──────────────────────────────
         if ($path === '/api/plans/my/pdf' && $method === 'GET') {
             $student = AuthMiddleware::requireRoleApi(ROLES['STUDENT']);
@@ -484,6 +506,16 @@ function dispatchRequest(): void
         case '/plans':
             AuthMiddleware::requireAdminPage();
             PageController::plansPage();
+            break;
+
+        case '/requests':
+            AuthMiddleware::requireAdminPage();
+            PageController::adminRequestsPage();
+            break;
+
+        case '/instructor-requests':
+            AuthMiddleware::requireRolePage(ROLES['INSTRUCTOR']);
+            PageController::instructorRequestsPage();
             break;
 
         case '/choose-plan':

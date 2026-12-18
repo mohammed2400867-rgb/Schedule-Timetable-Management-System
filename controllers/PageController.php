@@ -116,6 +116,29 @@ class PageController
         ]);
     }
 
+    public static function adminRequestsPage(): void
+    {
+        self::render('admin-requests', [
+            'title'      => 'Instructor Requests — Schedule Timetable Management System',
+            'activePage' => 'requests',
+        ]);
+    }
+
+    public static function instructorRequestsPage(): void
+    {
+        $user   = AuthMiddleware::currentUser();
+        $facId  = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
+        $instId = !empty($user['facultyProfileId']) ? (int) $user['facultyProfileId'] : -1;
+
+        self::render('instructor-requests', [
+            'title'             => 'My Schedule Requests — SchedMS',
+            'activePage'        => 'instructor-requests',
+            'myFaculty'         => $facId > 0 ? Faculty::findById($facId) : null,
+            'myTeachingCourses' => $instId > 0 ? Instructor::getCourses($instId) : [],
+            'buildings'         => Building::findAll(),
+        ]);
+    }
+
     public static function semestersPage(): void
     {
         self::render('semesters', [
