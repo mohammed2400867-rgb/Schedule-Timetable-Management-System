@@ -38,16 +38,65 @@ function executeSqlFile(PDO $pdo, string $sqlFile): void
     if (!is_file($sqlFile)) {
         return;
     }
-    $rawSql = file_get_contents($sqlFile);
-    $rawSql = preg_replace('/^--.*$/m', '', $rawSql);
-    $rawSql = preg_replace('/CREATE\s+DATABASE[\s\S]*?;/i', '', $rawSql);
-    $rawSql = preg_replace('/USE\s+`?schedms`?;/i', '', $rawSql);
+    $lines = file($sqlFile, FILE_IGNORE_NEW_LINES);
+    if (!$lines) {
+        return;
+    }
 
-    $statements = array_filter(array_map('trim', explode(';', $rawSql)));
-    foreach ($statements as $stmt) {
-        if ($stmt !== '') {
+    $delimiter = ';';
+    $buffer = '';
+
+    foreach ($lines as $line) {
+        $trimmed = trim($line);
+        if ($trimmed === '' || strpos($trimmed, '--') === 0) {
+            continue;
+        }
+        if (preg_match('/^DELIMITER\s+(\S+)$/i', $trimmed, $m)) {
+            $delimiter = $m[1];
+            continue;
+        }
+
+        $buffer .= ($buffer === '' ? '' : "\n") . $line;
+        $rtrimmed = rtrim($buffer);
+
+        if (substr($rtrimmed, -strlen($delimiter)) === $delimiter) {
+            $stmt = trim(substr($rtrimmed, 0, -strlen($delimiter)));
+            $buffer = '';
+            if ($stmt === '') {
+                continue;
+            }
+            if (preg_match('/^(CREATE\s+DATABASE|USE\s+`?schedms`?)/i', $stmt)) {
+                continue;
+            }
             $pdo->exec($stmt);
         }
+    }
+
+    $remaining = trim($buffer);
+    if ($remaining !== '' && !preg_match('/^(CREATE\s+DATABASE|USE\s+`?schedms`?)/i', $remaining)) {
+        $pdo->exec($remaining);
+    }
+}
+
+function encryptExistingPlaintextPasswords(PDO $pdo): void
+{
+    $stmt = $pdo->query(
+        "SELECT id, password FROM `users`
+         WHERE password IS NOT NULL
+           AND password <> ''
+           AND NOT (
+             (CHAR_LENGTH(password) = 60 AND LEFT(password, 4) IN ('\$2y\$', '\$2a\$', '\$2b\$'))
+             OR LEFT(password, 7) = '\$argon2'
+             OR (CHAR_LENGTH(password) = 105 AND LEFT(password, 8) = '\$sha256\$')
+           )"
+    );
+    $rows = $stmt->fetchAll();
+    if (empty($rows)) {
+        return;
+    }
+    $upd = $pdo->prepare('UPDATE `users` SET `password` = ? WHERE id = ?');
+    foreach ($rows as $row) {
+        $upd->execute([password_hash((string) $row['password'], PASSWORD_BCRYPT), (int) $row['id']]);
     }
 }
 
@@ -89,6 +138,20 @@ function db(): PDO
         $hasInstructorCourses = (bool) $bootstrap->query("SHOW TABLES LIKE 'instructor_courses'")->fetch();
         if (!$hasInstructorCourses) {
             executeSqlFile($bootstrap, __DIR__ . '/migration_v3.sql');
+        }
+        // Auto-migrate v3 schema to v4 (automatic password-hashing triggers on `users`)
+        $trgStmt = $bootstrap->prepare(
+            "SELECT COUNT(*) AS cnt
+             FROM information_schema.TRIGGERS
+             WHERE TRIGGER_SCHEMA = ?
+               AND EVENT_OBJECT_TABLE = 'users'
+               AND TRIGGER_NAME IN ('trg_users_before_insert', 'trg_users_before_update')"
+        );
+        $trgStmt->execute([$dbName]);
+        $trgRow = $trgStmt->fetch();
+        if ((int) ($trgRow['cnt'] ?? 0) < 2) {
+            encryptExistingPlaintextPasswords($bootstrap);
+            executeSqlFile($bootstrap, __DIR__ . '/migration_v4.sql');
         }
     }
 

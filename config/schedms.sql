@@ -1,5 +1,5 @@
 -- Schedule Timetable Management System (SchedMS)
--- XAMPP MySQL / MariaDB Schema (v3)
+-- XAMPP MySQL / MariaDB Schema (v4)
 
 CREATE DATABASE IF NOT EXISTS `schedms`
   DEFAULT CHARACTER SET utf8mb4
@@ -158,3 +158,60 @@ CREATE TABLE IF NOT EXISTS `audit_log` (
   INDEX `idx_audit_created` (`created_at`),
   CONSTRAINT `fk_audit_admin` FOREIGN KEY (`admin_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Automatically encrypt plaintext passwords inserted or updated directly in `users`
+DROP TRIGGER IF EXISTS `trg_users_before_insert`;
+DROP TRIGGER IF EXISTS `trg_users_before_update`;
+
+DELIMITER //
+
+CREATE TRIGGER `trg_users_before_insert`
+BEFORE INSERT ON `users`
+FOR EACH ROW
+BEGIN
+  DECLARE v_salt VARCHAR(32);
+
+  SET NEW.`email` = LOWER(TRIM(NEW.`email`));
+  SET NEW.`username` = LOWER(TRIM(NEW.`username`));
+
+  IF NEW.`courses` IS NULL OR TRIM(NEW.`courses`) = '' THEN
+    SET NEW.`courses` = '[]';
+  END IF;
+
+  IF NEW.`password` IS NOT NULL
+     AND NEW.`password` <> ''
+     AND NOT (
+       (CHAR_LENGTH(NEW.`password`) = 60 AND LEFT(NEW.`password`, 4) IN ('$2y$', '$2a$', '$2b$'))
+       OR LEFT(NEW.`password`, 7) = '$argon2'
+       OR (CHAR_LENGTH(NEW.`password`) = 105 AND LEFT(NEW.`password`, 8) = '$sha256$')
+     )
+  THEN
+    SET v_salt = LOWER(MD5(CONCAT(UUID(), RAND(), CONNECTION_ID())));
+    SET NEW.`password` = CONCAT('$sha256$', v_salt, '$', LOWER(SHA2(CONCAT(v_salt, NEW.`password`), 256)));
+  END IF;
+END //
+
+CREATE TRIGGER `trg_users_before_update`
+BEFORE UPDATE ON `users`
+FOR EACH ROW
+BEGIN
+  DECLARE v_salt VARCHAR(32);
+
+  SET NEW.`email` = LOWER(TRIM(NEW.`email`));
+  SET NEW.`username` = LOWER(TRIM(NEW.`username`));
+
+  IF NOT (NEW.`password` <=> OLD.`password`)
+     AND NEW.`password` IS NOT NULL
+     AND NEW.`password` <> ''
+     AND NOT (
+       (CHAR_LENGTH(NEW.`password`) = 60 AND LEFT(NEW.`password`, 4) IN ('$2y$', '$2a$', '$2b$'))
+       OR LEFT(NEW.`password`, 7) = '$argon2'
+       OR (CHAR_LENGTH(NEW.`password`) = 105 AND LEFT(NEW.`password`, 8) = '$sha256$')
+     )
+  THEN
+    SET v_salt = LOWER(MD5(CONCAT(UUID(), RAND(), CONNECTION_ID())));
+    SET NEW.`password` = CONCAT('$sha256$', v_salt, '$', LOWER(SHA2(CONCAT(v_salt, NEW.`password`), 256)));
+  END IF;
+END //
+
+DELIMITER ;

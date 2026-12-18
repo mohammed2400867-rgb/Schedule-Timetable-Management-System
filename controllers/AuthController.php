@@ -60,6 +60,10 @@ class AuthController
             ], 403);
         }
 
+        if (User::needsRehash($user['password'])) {
+            User::updatePassword($user['id'], $password);
+        }
+
         unset($user['password']);
         AuthMiddleware::setLoggedInUser($user);
 

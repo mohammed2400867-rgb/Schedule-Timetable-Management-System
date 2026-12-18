@@ -229,8 +229,20 @@ class User
         return $stmt->rowCount() > 0;
     }
 
+    public static function needsRehash(string $hashed): bool
+    {
+        if (preg_match('/^\$sha256\$[0-9a-f]{32}\$[0-9a-f]{64}$/i', $hashed)) {
+            return true;
+        }
+        return password_needs_rehash($hashed, PASSWORD_BCRYPT);
+    }
+
     public static function comparePassword(string $plain, string $hashed): bool
     {
+        if (preg_match('/^\$sha256\$([0-9a-f]{32})\$([0-9a-f]{64})$/i', $hashed, $m)) {
+            $computed = hash('sha256', strtolower($m[1]) . $plain);
+            return hash_equals(strtolower($m[2]), $computed);
+        }
         return password_verify($plain, $hashed);
     }
 }
