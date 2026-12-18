@@ -73,14 +73,10 @@ function initManagePage(config) {
       <tr>
         <td><span class="badge badge-teal">#${idx + 1}</span></td>
         ${config.columns.map(col => `<td>${col.render(item)}</td>`).join('')}
-        <td>
-          <div class="flex gap-1">
-            <button type="button" class="btn btn-secondary btn-sm btn-edit" data-id="${escAttr(item.id)}">
-              ✏️ Edit
-            </button>
-            <button type="button" class="btn btn-danger btn-sm btn-delete" data-id="${escAttr(item.id)}">
-              🗑 Delete
-            </button>
+        <td class="col-actions">
+          <div class="action-btns">
+            <button type="button" class="btn btn-secondary btn-icon btn-edit" data-id="${escAttr(item.id)}" title="Edit" aria-label="Edit">✏️</button>
+            <button type="button" class="btn btn-danger btn-icon btn-delete" data-id="${escAttr(item.id)}" title="Delete" aria-label="Delete">🗑</button>
           </div>
         </td>
       </tr>

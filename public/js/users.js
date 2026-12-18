@@ -114,11 +114,11 @@ function renderUsers() {
         </td>
         <td>${facInfo}${courseTags}</td>
         <td><span class="badge ${statusBadge[u.status] || 'badge-teal'}">${escHtml(u.status)}</span></td>
-        <td>
-          <div class="flex gap-1" style="flex-wrap:wrap;">
+        <td class="col-actions">
+          <div class="action-btns" style="flex-wrap:wrap;">
             ${statusBtns}
             ${acadBtn}
-            <button type="button" class="btn btn-secondary btn-sm btn-pw" data-id="${escAttr(u.id)}">🔑 Password</button>
+            <button type="button" class="btn btn-secondary btn-sm btn-pw" data-id="${escAttr(u.id)}" title="Reset password">🔑 Password</button>
             ${delBtn}
           </div>
         </td>

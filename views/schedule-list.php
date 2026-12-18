@@ -96,26 +96,26 @@
     <div class="card">
       <div class="table-toolbar">
         <div class="card-title" style="margin:0"><?= $isMyView ? '📋 My Lectures' : '📋 Schedules' ?></div>
-        <div class="flex gap-1 flex-center" style="flex-wrap:wrap;">
+        <div class="table-filters">
           <div class="search-input-wrap">
             <span class="search-icon">🔍</span>
             <input type="text" id="search-input" class="search-input" placeholder="Search schedules…" />
           </div>
           <?php if ($isAdmin): ?>
-            <select id="filter-faculty" class="form-control" style="max-width:170px;padding:0.55rem 2rem 0.55rem 0.75rem;">
+            <select id="filter-faculty" class="form-control">
               <option value="">All Faculties</option>
               <?php foreach (($faculties ?? []) as $f): ?>
                 <option value="<?= e($f['id']) ?>"><?= e($f['name']) ?></option>
               <?php endforeach; ?>
             </select>
-            <select id="filter-instructor" class="form-control" style="max-width:180px;padding:0.55rem 2rem 0.55rem 0.75rem;">
+            <select id="filter-instructor" class="form-control">
               <option value="">All Instructors</option>
               <?php foreach (($instructors ?? []) as $inst): ?>
                 <option value="<?= e($inst['id']) ?>"><?= e($inst['name']) ?></option>
               <?php endforeach; ?>
             </select>
           <?php endif; ?>
-          <select id="filter-day" class="form-control" style="max-width:150px;padding:0.55rem 2rem 0.55rem 0.75rem;">
+          <select id="filter-day" class="form-control">
             <option value="">All Working Days</option>
             <?php foreach (DAYS as $d): ?>
               <option value="<?= e($d) ?>"><?= e($d) ?></option>
@@ -137,7 +137,7 @@
               <th>End Time</th>
               <th>Room</th>
               <th>Building</th>
-              <?php if ($isAdmin): ?><th>Actions</th><?php endif; ?>
+              <?php if ($isAdmin): ?><th class="col-actions">Actions</th><?php endif; ?>
             </tr>
           </thead>
           <tbody id="table-body"></tbody>

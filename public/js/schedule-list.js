@@ -79,11 +79,11 @@ function renderSchedules() {
       <td><span class="badge badge-amber">🚪 ${escHtml(s.room || '—')}</span></td>
       <td><span class="badge badge-blue">🏢 ${escHtml(s.building || '—')}</span></td>
       ${isAdmin ? `
-        <td>
-          <div class="flex gap-1" style="flex-wrap:nowrap;">
-            <button type="button" class="btn btn-secondary btn-sm btn-edit-sched" data-id="${escAttr(s.id)}" title="Edit schedule">✏️ Edit</button>
-            <button type="button" class="btn btn-secondary btn-sm btn-msg-sched" data-id="${escAttr(s.id)}" title="Send message to instructor">✉️ Send message</button>
-            <button type="button" class="btn btn-danger btn-sm btn-delete-sched" data-id="${escAttr(s.id)}" title="Delete schedule">🗑 Delete</button>
+        <td class="col-actions">
+          <div class="action-btns">
+            <button type="button" class="btn btn-secondary btn-icon btn-edit-sched" data-id="${escAttr(s.id)}" title="Edit schedule" aria-label="Edit schedule">✏️</button>
+            <button type="button" class="btn btn-secondary btn-icon btn-msg-sched" data-id="${escAttr(s.id)}" title="Send message to instructor" aria-label="Send message to instructor">✉️</button>
+            <button type="button" class="btn btn-danger btn-icon btn-delete-sched" data-id="${escAttr(s.id)}" title="Delete schedule" aria-label="Delete schedule">🗑</button>
           </div>
         </td>` : ''}
     </tr>

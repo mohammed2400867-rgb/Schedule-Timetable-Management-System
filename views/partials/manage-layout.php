@@ -36,7 +36,7 @@
                 <tr>
                   <th>#</th>
                   <?php foreach ($headers as $h): ?><th><?= e($h) ?></th><?php endforeach; ?>
-                  <th>Actions</th>
+                  <th class="col-actions">Actions</th>
                 </tr>
               </thead>
               <tbody id="table-body"></tbody>

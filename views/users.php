@@ -52,18 +52,18 @@
     <div class="card">
       <div class="table-toolbar">
         <div class="card-title" style="margin:0">👥 All Accounts (<span id="user-count">0</span>)</div>
-        <div class="flex gap-1 flex-center" style="flex-wrap:wrap;">
+        <div class="table-filters">
           <div class="search-input-wrap">
             <span class="search-icon">🔍</span>
             <input type="text" id="user-search" class="search-input" placeholder="Search name, username, email…" />
           </div>
-          <select id="filter-role" class="form-control" style="max-width:150px;padding:0.55rem 2rem 0.55rem 0.75rem;">
+          <select id="filter-role" class="form-control">
             <option value="">All Roles</option>
             <option value="Admin">Admin</option>
             <option value="Instructor">Instructor</option>
             <option value="Student">Student</option>
           </select>
-          <select id="filter-status" class="form-control" style="max-width:155px;padding:0.55rem 2rem 0.55rem 0.75rem;">
+          <select id="filter-status" class="form-control">
             <option value="">All Statuses</option>
             <option value="pending">Pending</option>
             <option value="active">Active</option>
@@ -82,7 +82,7 @@
               <th>Role</th>
               <th>Faculty / Courses</th>
               <th>Status</th>
-              <th>Actions</th>
+              <th class="col-actions">Actions</th>
             </tr>
           </thead>
           <tbody id="users-tbody"></tbody>
