@@ -139,6 +139,48 @@ class PageController
         ]);
     }
 
+    public static function adminStudentRequestsPage(): void
+    {
+        self::render('admin-student-requests', [
+            'title'      => 'Student Requests — Schedule Timetable Management System',
+            'activePage' => 'admin-student-requests',
+        ]);
+    }
+
+    public static function studentRequestsPage(): void
+    {
+        $user      = AuthMiddleware::currentUser();
+        $facId     = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
+        $activeSem = Semester::findActive();
+        $choice    = $activeSem ? SchedulePlan::getStudentChoice((int) $user['id'], (int) $activeSem['id']) : null;
+
+        $otherPlans = [];
+        $myLectures = [];
+        $facultyLectures = [];
+
+        if ($choice && $activeSem && $facId > 0) {
+            $allPub = SchedulePlan::findAll([
+                'facultyId'   => $facId,
+                'semesterId'  => (int) $activeSem['id'],
+                'isPublished' => true,
+            ], true);
+            $otherPlans = array_values(array_filter($allPub, fn($p) => (string) $p['id'] !== (string) $choice['planId']));
+            $myLectures = SchedulePlan::getStudentEffectiveSchedules((int) $user['id'], (int) $activeSem['id']);
+            $myIds = array_map(fn($s) => (string) $s['id'], $myLectures);
+            $allFacSched = Schedule::findAll(['facultyId' => $facId, 'semesterId' => (int) $activeSem['id']]);
+            $facultyLectures = array_values(array_filter($allFacSched, fn($s) => !in_array((string) $s['id'], $myIds, true)));
+        }
+
+        self::render('student-requests', [
+            'title'           => 'Change Requests — SchedMS',
+            'activePage'      => 'student-requests',
+            'studentChoice'   => $choice,
+            'otherPlans'      => $otherPlans,
+            'myLectures'      => $myLectures,
+            'facultyLectures' => $facultyLectures,
+        ]);
+    }
+
     public static function semestersPage(): void
     {
         self::render('semesters', [

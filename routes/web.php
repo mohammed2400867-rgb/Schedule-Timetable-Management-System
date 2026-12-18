@@ -163,6 +163,23 @@ function dispatchRequest(): void
             return;
         }
 
+        // ── Student Change Requests API (/api/student-requests*) ──────────
+        if ($path === '/api/student-requests' && $method === 'GET') {
+            $user = AuthMiddleware::requireRoleApi(ROLES['ADMIN'], ROLES['STUDENT']);
+            StudentRequestController::list($user);
+            return;
+        }
+        if ($path === '/api/student-requests' && $method === 'POST') {
+            $student = AuthMiddleware::requireRoleApi(ROLES['STUDENT']);
+            StudentRequestController::create($student);
+            return;
+        }
+        if (preg_match('#^/api/student-requests/([^/]+)/decide$#', $path, $m) && $method === 'POST') {
+            $admin = AuthMiddleware::requireAdmin();
+            StudentRequestController::decide($admin, $m[1]);
+            return;
+        }
+
         // ── Instructor Schedule Requests API (/api/schedule-requests*) ───
         if ($path === '/api/schedule-requests/check-conflicts' && $method === 'POST') {
             $inst = AuthMiddleware::requireRoleApi(ROLES['INSTRUCTOR']);
@@ -516,6 +533,16 @@ function dispatchRequest(): void
         case '/instructor-requests':
             AuthMiddleware::requireRolePage(ROLES['INSTRUCTOR']);
             PageController::instructorRequestsPage();
+            break;
+
+        case '/admin-student-requests':
+            AuthMiddleware::requireAdminPage();
+            PageController::adminStudentRequestsPage();
+            break;
+
+        case '/student-requests':
+            AuthMiddleware::requireRolePage(ROLES['STUDENT']);
+            PageController::studentRequestsPage();
             break;
 
         case '/choose-plan':

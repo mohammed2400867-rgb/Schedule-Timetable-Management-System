@@ -14,7 +14,7 @@ define('ROLE_META', [
         'label'   => 'Administrator',
         'emoji'   => '🛡️',
         'navKeys' => [
-            'home', 'semesters', 'plans', 'requests', 'users', 'faculties', 'courses', 'instructors',
+            'home', 'semesters', 'plans', 'requests', 'admin-student-requests', 'users', 'faculties', 'courses', 'instructors',
             'rooms', 'buildings', 'schedule-list', 'timetable', 'messages', 'audit-log',
         ],
     ],
@@ -26,7 +26,7 @@ define('ROLE_META', [
     'Student' => [
         'label'   => 'Student',
         'emoji'   => '🎓',
-        'navKeys' => ['student-home', 'schedule-list', 'timetable'],
+        'navKeys' => ['student-home', 'schedule-list', 'timetable', 'student-requests'],
     ],
 ]);
 

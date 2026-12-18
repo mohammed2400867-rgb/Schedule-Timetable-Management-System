@@ -212,6 +212,11 @@ function db(): PDO
         if (!$hasSchedReqs) {
             executeSqlFile($bootstrap, __DIR__ . '/migration_v8_schedule_requests.sql');
         }
+        // Auto-migrate v8 schema to v9 (`student_requests`, `student_plan_overrides`)
+        $hasStuReqs = (bool) $bootstrap->query("SHOW TABLES LIKE 'student_requests'")->fetch();
+        if (!$hasStuReqs) {
+            executeSqlFile($bootstrap, __DIR__ . '/migration_v9_student_requests.sql');
+        }
     }
 
     $pdo = new PDO(

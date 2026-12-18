@@ -18,6 +18,7 @@ require_once __DIR__ . '/models/Schedule.php';
 require_once __DIR__ . '/models/Semester.php';
 require_once __DIR__ . '/models/SchedulePlan.php';
 require_once __DIR__ . '/models/ScheduleRequest.php';
+require_once __DIR__ . '/models/StudentRequest.php';
 require_once __DIR__ . '/models/Message.php';
 require_once __DIR__ . '/models/AuditLog.php';
 
@@ -28,6 +29,7 @@ require_once __DIR__ . '/controllers/ScheduleController.php';
 require_once __DIR__ . '/controllers/SemesterController.php';
 require_once __DIR__ . '/controllers/PlanController.php';
 require_once __DIR__ . '/controllers/ScheduleRequestController.php';
+require_once __DIR__ . '/controllers/StudentRequestController.php';
 require_once __DIR__ . '/controllers/MessageController.php';
 require_once __DIR__ . '/controllers/UserController.php';
 require_once __DIR__ . '/controllers/PageController.php';
