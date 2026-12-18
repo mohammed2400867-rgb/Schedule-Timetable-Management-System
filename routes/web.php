@@ -163,6 +163,65 @@ function dispatchRequest(): void
             return;
         }
 
+        // ── Schedule Plans API (/api/plans*) ──────────────────────────────
+        if ($path === '/api/plans/my/pdf' && $method === 'GET') {
+            $student = AuthMiddleware::requireRoleApi(ROLES['STUDENT']);
+            PlanController::downloadMyPdf($student);
+            return;
+        }
+        if ($path === '/api/plans/my' && $method === 'GET') {
+            $student = AuthMiddleware::requireRoleApi(ROLES['STUDENT']);
+            PlanController::myPlan($student);
+            return;
+        }
+        if ($path === '/api/plans/choose' && $method === 'POST') {
+            $student = AuthMiddleware::requireRoleApi(ROLES['STUDENT']);
+            PlanController::choose($student);
+            return;
+        }
+        if ($path === '/api/plans' && $method === 'GET') {
+            $user = AuthMiddleware::requireAuthApi();
+            PlanController::list($user);
+            return;
+        }
+        if ($path === '/api/plans' && $method === 'POST') {
+            $admin = AuthMiddleware::requireAdmin();
+            PlanController::create($admin);
+            return;
+        }
+        if (preg_match('#^/api/plans/([^/]+)/publish$#', $path, $m) && ($method === 'POST' || $method === 'PATCH')) {
+            $admin = AuthMiddleware::requireAdmin();
+            PlanController::togglePublish($admin, $m[1]);
+            return;
+        }
+        if (preg_match('#^/api/plans/([^/]+)/duplicate$#', $path, $m) && $method === 'POST') {
+            $admin = AuthMiddleware::requireAdmin();
+            PlanController::duplicate($admin, $m[1]);
+            return;
+        }
+        if (preg_match('#^/api/plans/([^/]+)/items/([^/]+)$#', $path, $m) && $method === 'DELETE') {
+            $admin = AuthMiddleware::requireAdmin();
+            PlanController::removeItem($admin, $m[1], $m[2]);
+            return;
+        }
+        if (preg_match('#^/api/plans/([^/]+)/items$#', $path, $m) && $method === 'POST') {
+            $admin = AuthMiddleware::requireAdmin();
+            PlanController::addItem($admin, $m[1]);
+            return;
+        }
+        if (preg_match('#^/api/plans/([^/]+)$#', $path, $m)) {
+            if ($method === 'PUT' || $method === 'PATCH') {
+                $admin = AuthMiddleware::requireAdmin();
+                PlanController::update($admin, $m[1]);
+                return;
+            }
+            if ($method === 'DELETE') {
+                $admin = AuthMiddleware::requireAdmin();
+                PlanController::remove($admin, $m[1]);
+                return;
+            }
+        }
+
         // ── Semesters API (/api/semesters*) ───────────────────────────────
         if ($path === '/api/semesters' && $method === 'GET') {
             AuthMiddleware::requireAuthApi();
@@ -420,6 +479,16 @@ function dispatchRequest(): void
         case '/semesters':
             AuthMiddleware::requireAdminPage();
             PageController::semestersPage();
+            break;
+
+        case '/plans':
+            AuthMiddleware::requireAdminPage();
+            PageController::plansPage();
+            break;
+
+        case '/choose-plan':
+            AuthMiddleware::requireRolePage(ROLES['STUDENT']);
+            PageController::choosePlanPage();
             break;
 
         case '/users':

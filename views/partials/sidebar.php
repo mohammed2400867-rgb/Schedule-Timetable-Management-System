@@ -5,6 +5,7 @@
   $allNav = [
     ['icon' => '🏠', 'label' => 'Dashboard',     'href' => url('/home'),          'key' => 'home',          'section' => 'Main'],
     ['icon' => '🗓️', 'label' => 'Semesters',     'href' => url('/semesters'),     'key' => 'semesters',     'section' => 'Manage'],
+    ['icon' => '📦', 'label' => 'Schedule Plans','href' => url('/plans'),         'key' => 'plans'],
     ['icon' => '👥', 'label' => 'Users',         'href' => url('/users'),         'key' => 'users'],
     ['icon' => '🏛️', 'label' => 'Faculties',     'href' => url('/faculties'),     'key' => 'faculties'],
     ['icon' => '📚', 'label' => 'Courses',       'href' => url('/courses'),       'key' => 'courses'],

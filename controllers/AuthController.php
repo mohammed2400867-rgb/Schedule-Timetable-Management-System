@@ -67,9 +67,16 @@ class AuthController
         unset($user['password']);
         AuthMiddleware::setLoggedInUser($user);
 
-        $redirect = $user['role'] === ROLES['STUDENT']
-            ? '/student-home'
-            : ($user['role'] === ROLES['INSTRUCTOR'] ? '/my-schedule' : '/home');
+        $redirect = '/home';
+        if ($user['role'] === ROLES['INSTRUCTOR']) {
+            $redirect = '/my-schedule';
+        } elseif ($user['role'] === ROLES['STUDENT']) {
+            $activeSem = class_exists('Semester') ? Semester::findActive() : null;
+            $hasChoice = ($activeSem && class_exists('SchedulePlan'))
+                ? (bool) SchedulePlan::getStudentChoice((int) $user['id'], (int) $activeSem['id'])
+                : false;
+            $redirect = $hasChoice ? '/student-home' : '/choose-plan';
+        }
 
         AuthMiddleware::jsonResponse([
             'ok'       => true,

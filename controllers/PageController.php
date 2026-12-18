@@ -61,13 +61,58 @@ class PageController
         $user = AuthMiddleware::currentUser();
         $facId = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
         $myFaculty = $facId > 0 ? Faculty::findById($facId) : null;
+        $activeSem = Semester::findActive();
+        $choice = $activeSem ? SchedulePlan::getStudentChoice((int) $user['id'], (int) $activeSem['id']) : null;
+
+        // If student hasn't chosen a plan yet and published plans exist for their faculty, guide them to /choose-plan
+        if (!$choice && $activeSem && $facId > 0) {
+            $pubPlans = SchedulePlan::findAll([
+                'facultyId'   => $facId,
+                'semesterId'  => (int) $activeSem['id'],
+                'isPublished' => true,
+            ], false);
+            if (!empty($pubPlans)) {
+                header('Location: ' . url('/choose-plan'));
+                exit;
+            }
+        }
 
         self::render('student-home', [
-            'title'       => 'My Dashboard — SchedMS',
-            'activePage'  => 'student-home',
-            'myFaculty'   => $myFaculty,
-            'myCourses'   => $facId > 0 ? Course::findAll(null, $facId) : [],
-            'facultyList' => $facId > 0 ? Instructor::findAll(null, $facId) : [],
+            'title'         => 'My Schedule — SchedMS',
+            'activePage'    => 'student-home',
+            'myFaculty'     => $myFaculty,
+            'studentChoice' => $choice,
+            'myCourses'     => $facId > 0 ? Course::findAll(null, $facId) : [],
+            'facultyList'   => $facId > 0 ? Instructor::findAll(null, $facId) : [],
+        ]);
+    }
+
+    public static function choosePlanPage(): void
+    {
+        $user = AuthMiddleware::currentUser();
+        $facId = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
+        $activeSem = Semester::findActive();
+
+        if ($activeSem && SchedulePlan::getStudentChoice((int) $user['id'], (int) $activeSem['id'])) {
+            header('Location: ' . url('/student-home'));
+            exit;
+        }
+
+        self::render('choose-plan', [
+            'title'      => 'Choose Your Schedule — SchedMS',
+            'activePage' => 'student-home',
+            'myFaculty'  => $facId > 0 ? Faculty::findById($facId) : null,
+        ]);
+    }
+
+    public static function plansPage(): void
+    {
+        self::render('plans', [
+            'title'      => 'Schedule Plans — Schedule Timetable Management System',
+            'activePage' => 'plans',
+            'faculties'  => Faculty::findAll(),
+            'semesters'  => Semester::findAll(),
+            'buildings'  => Building::findAll(),
         ]);
     }
 

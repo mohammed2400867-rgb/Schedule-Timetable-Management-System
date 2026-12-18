@@ -202,6 +202,11 @@ function db(): PDO
             executeSqlFile($bootstrap, __DIR__ . '/migration_v6_student_ids.sql');
         }
         backfillExistingStudentIds($bootstrap);
+        // Auto-migrate v6 schema to v7 (`schedule_plans`, `schedule_plan_items`, `student_plan_choice`)
+        $hasPlans = (bool) $bootstrap->query("SHOW TABLES LIKE 'schedule_plans'")->fetch();
+        if (!$hasPlans) {
+            executeSqlFile($bootstrap, __DIR__ . '/migration_v7_plans.sql');
+        }
     }
 
     $pdo = new PDO(

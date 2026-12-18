@@ -38,7 +38,18 @@ class ScheduleController
             $filter['instructorId'] = !empty($user['facultyProfileId']) ? (int) $user['facultyProfileId'] : -1;
             $filter['facultyId']    = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
         } elseif ($user['role'] === ROLES['STUDENT']) {
-            // Students see ONLY schedules belonging to their own faculty (any requested facultyId is ignored)
+            // If student has a chosen plan for the active semester, return their effective plan schedules (with overrides)
+            if ($activeSem && class_exists('SchedulePlan') && empty($_GET['allFaculty'])) {
+                $choice = SchedulePlan::getStudentChoice((int) $user['id'], (int) $activeSem['id']);
+                if ($choice) {
+                    $items = SchedulePlan::getStudentEffectiveSchedules((int) $user['id'], (int) $activeSem['id']);
+                    if (!empty($filter['day'])) {
+                        $items = array_values(array_filter($items, fn($s) => $s['day'] === $filter['day']));
+                    }
+                    AuthMiddleware::jsonResponse(['ok' => true, 'items' => $items]);
+                }
+            }
+            // Otherwise students see ONLY schedules belonging to their own faculty (any requested facultyId is ignored)
             $filter['facultyId'] = !empty($user['facultyId']) ? (int) $user['facultyId'] : -1;
             if (!empty($_GET['instructorId'])) {
                 $filter['instructorId'] = $_GET['instructorId'];
