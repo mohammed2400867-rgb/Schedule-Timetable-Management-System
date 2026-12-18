@@ -217,6 +217,11 @@ function db(): PDO
         if (!$hasStuReqs) {
             executeSqlFile($bootstrap, __DIR__ . '/migration_v9_student_requests.sql');
         }
+        // Auto-migrate v9 schema to v10 (`messages.parent_id` for threaded replies)
+        $hasMsgParent = (bool) $bootstrap->query("SHOW COLUMNS FROM `messages` LIKE 'parent_id'")->fetch();
+        if (!$hasMsgParent) {
+            executeSqlFile($bootstrap, __DIR__ . '/migration_v10_messages_threads.sql');
+        }
     }
 
     $pdo = new PDO(

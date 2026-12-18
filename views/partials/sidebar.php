@@ -52,7 +52,7 @@
       <a href="<?= e($item['href']) ?>" class="nav-item <?= ($activePage ?? '') === $item['key'] ? 'active' : '' ?>" id="nav-<?= e($item['key']) ?>">
         <span class="nav-icon"><?= $item['icon'] ?></span>
         <span style="flex:1;"><?= e($item['label']) ?></span>
-        <?php if ($item['key'] === 'messages' && $role === ROLES['INSTRUCTOR']): ?>
+        <?php if ($item['key'] === 'messages'): ?>
           <span id="unread-msg-badge"
                 class="<?= $unreadBadge > 0 ? '' : 'hidden' ?>"
                 style="background:var(--danger);color:#fff;font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:99px;min-width:20px;text-align:center;">

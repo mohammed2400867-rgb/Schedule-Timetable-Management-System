@@ -26,7 +26,7 @@ define('ROLE_META', [
     'Student' => [
         'label'   => 'Student',
         'emoji'   => '🎓',
-        'navKeys' => ['student-home', 'schedule-list', 'timetable', 'student-requests'],
+        'navKeys' => ['student-home', 'schedule-list', 'timetable', 'student-requests', 'messages'],
     ],
 ]);
 

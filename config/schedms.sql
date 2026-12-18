@@ -158,15 +158,19 @@ CREATE TABLE IF NOT EXISTS `messages` (
   `sender_id` INT NOT NULL,
   `receiver_id` INT NOT NULL,
   `schedule_id` INT NULL DEFAULT NULL,
+  `parent_id` INT NULL DEFAULT NULL,
   `subject` VARCHAR(200) NOT NULL,
   `body` TEXT NOT NULL,
   `is_read` TINYINT(1) NOT NULL DEFAULT 0,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   INDEX `idx_messages_receiver_read` (`receiver_id`, `is_read`, `created_at`),
+  INDEX `idx_messages_parent` (`parent_id`),
+  INDEX `idx_messages_sender_created` (`sender_id`, `created_at`),
   CONSTRAINT `fk_msg_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_msg_receiver` FOREIGN KEY (`receiver_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_msg_schedule` FOREIGN KEY (`schedule_id`) REFERENCES `schedules` (`id`) ON DELETE SET NULL
+  CONSTRAINT `fk_msg_schedule` FOREIGN KEY (`schedule_id`) REFERENCES `schedules` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_msg_parent` FOREIGN KEY (`parent_id`) REFERENCES `messages` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `audit_log` (

@@ -146,19 +146,19 @@ function dispatchRequest(): void
         }
 
         if ($path === '/api/messages' && $method === 'GET') {
-            $user = AuthMiddleware::requireRoleApi(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
+            $user = AuthMiddleware::requireAuthApi();
             MessageController::list($user);
             return;
         }
 
         if ($path === '/api/messages' && $method === 'POST') {
-            $user = AuthMiddleware::requireRoleApi(ROLES['ADMIN']);
+            $user = AuthMiddleware::requireAuthApi();
             MessageController::create($user);
             return;
         }
 
         if (preg_match('#^/api/messages/([^/]+)/read$#', $path, $m) && ($method === 'PATCH' || $method === 'POST')) {
-            $user = AuthMiddleware::requireRoleApi(ROLES['INSTRUCTOR']);
+            $user = AuthMiddleware::requireAuthApi();
             MessageController::markRead($user, $m[1]);
             return;
         }
@@ -612,7 +612,7 @@ function dispatchRequest(): void
             break;
 
         case '/messages':
-            AuthMiddleware::requireRolePage(ROLES['ADMIN'], ROLES['INSTRUCTOR']);
+            AuthMiddleware::requireAuthPage();
             PageController::messagesPage();
             break;
 

@@ -6,9 +6,7 @@ class PageController
     {
         http_response_code($status);
         $user = AuthMiddleware::currentUser();
-        $unreadMessageCount = ($user && $user['role'] === ROLES['INSTRUCTOR'])
-            ? Message::unreadCount($user['id'])
-            : 0;
+        $unreadMessageCount = $user ? Message::unreadCount($user['id']) : 0;
         $activeSemester = class_exists('Semester') ? Semester::findActive() : null;
         extract($data, EXTR_SKIP);
         require __DIR__ . '/../views/' . $view . '.php';

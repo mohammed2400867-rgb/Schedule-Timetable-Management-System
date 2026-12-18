@@ -59,7 +59,7 @@ function confirmDialog(msg) {
       <p style="color:var(--text-secondary);font-size:.9rem;">${escHtml(msg)}</p>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="cNo">Cancel</button>
-        <button type="button" class="btn btn-danger" id="cYes">Delete</button>
+        <button type="button" class="btn btn-primary" id="cYes">Confirm</button>
       </div></div>`;
     document.body.appendChild(ov);
     ov.querySelector('#cNo').onclick  = () => { ov.remove(); resolve(false); };
