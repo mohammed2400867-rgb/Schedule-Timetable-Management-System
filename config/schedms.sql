@@ -73,11 +73,18 @@ CREATE TABLE IF NOT EXISTS `rooms` (
   CONSTRAINT `fk_rooms_building` FOREIGN KEY (`building_id`) REFERENCES `buildings` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `student_id_counters` (
+  `year` INT NOT NULL,
+  `last_number` INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (`year`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `users` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(150) NOT NULL,
   `email` VARCHAR(191) NOT NULL,
   `username` VARCHAR(100) NOT NULL,
+  `student_id` VARCHAR(20) NULL DEFAULT NULL,
   `password` VARCHAR(255) NOT NULL,
   `role` ENUM('Admin', 'Instructor', 'Student') NOT NULL,
   `status` ENUM('active', 'pending', 'rejected', 'inactive') NOT NULL DEFAULT 'active',
@@ -93,6 +100,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_users_email` (`email`),
   UNIQUE KEY `uq_users_username` (`username`),
+  UNIQUE KEY `uq_users_student_id` (`student_id`),
   INDEX `idx_users_faculty` (`faculty_id`),
   CONSTRAINT `fk_users_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculties` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_users_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `instructors` (`id`) ON DELETE SET NULL,

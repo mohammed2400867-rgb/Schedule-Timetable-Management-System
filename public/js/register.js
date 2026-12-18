@@ -166,11 +166,19 @@ async function submitRegister() {
           `🧑‍🏫 <strong>${escHtml(name)}</strong>, your instructor account has been created and is <strong>pending administrator approval</strong>.<br>You will be able to sign in once an admin approves your account.`;
       }
     } else {
+      const sid = result.user?.studentId || '';
       if (iconEl)  iconEl.textContent = '🎉';
       if (titleEl) titleEl.textContent = 'Account Created!';
       if (msgEl) {
         msgEl.innerHTML =
-          `🎓 <strong>${escHtml(name)}</strong> registered as <strong>Student</strong>.<br>You can sign in right now with your email or username.`;
+          `🎓 <strong>${escHtml(name)}</strong> registered as <strong>Student</strong>.` +
+          (sid
+            ? `<div style="margin:1rem auto;padding:.85rem 1.25rem;border-radius:12px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);display:inline-block;">
+                 <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-secondary);">Your Student ID</div>
+                 <div style="font-size:1.45rem;font-weight:800;color:var(--success);letter-spacing:.04em;margin-top:.15rem;">${escHtml(sid)}</div>
+               </div><br>`
+            : '<br>') +
+          `You can sign in right now with your <strong>Student ID</strong>, email, or username.`;
       }
     }
 

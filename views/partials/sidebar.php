@@ -64,6 +64,9 @@
         <div class="user-name"><?= e($displayName) ?></div>
         <div class="user-role">
           <span style="display:inline-block;padding:1px 7px;border-radius:99px;background:<?= e($badgeStyle['bg']) ?>;color:<?= e($badgeStyle['color']) ?>;font-size:.68rem;font-weight:700;"><?= e($role) ?></span>
+          <?php if (!empty($user['studentId'])): ?>
+            <span style="display:inline-block;margin-left:4px;font-size:.66rem;color:var(--text-secondary);font-weight:600;"><?= e($user['studentId']) ?></span>
+          <?php endif; ?>
         </div>
       </div>
     </div>

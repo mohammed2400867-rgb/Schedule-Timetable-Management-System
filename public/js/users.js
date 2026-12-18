@@ -50,7 +50,7 @@ function renderUsers() {
   if (status) items = items.filter(u => u.status === status);
   if (q) {
     items = items.filter(u =>
-      [u.name, u.username, u.email, u.faculty, u.role, u.status]
+      [u.name, u.username, u.email, u.studentId, u.faculty, u.role, u.status]
         .join(' ')
         .toLowerCase()
         .includes(q)
@@ -106,6 +106,7 @@ function renderUsers() {
         <td><span class="badge badge-teal">#${idx + 1}</span></td>
         <td>
           <strong>${escHtml(u.name)}</strong>
+          ${u.studentId ? `<span class="badge badge-green" style="margin-left:4px;font-size:.66rem;">🆔 ${escHtml(u.studentId)}</span>` : ''}
           <div style="font-size:.74rem;color:var(--text-muted);">@${escHtml(u.username)} &bull; ${escHtml(u.email)}</div>
         </td>
         <td>

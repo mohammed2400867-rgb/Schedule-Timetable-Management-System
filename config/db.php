@@ -100,6 +100,44 @@ function encryptExistingPlaintextPasswords(PDO $pdo): void
     }
 }
 
+function backfillExistingStudentIds(PDO $pdo): void
+{
+    $stmt = $pdo->query(
+        "SELECT id, YEAR(created_at) AS yr FROM `users`
+         WHERE role = 'Student' AND (student_id IS NULL OR student_id = '')
+         ORDER BY created_at ASC, id ASC"
+    );
+    $students = $stmt->fetchAll();
+    if (empty($students)) {
+        return;
+    }
+
+    $pdo->beginTransaction();
+    try {
+        foreach ($students as $st) {
+            $yr = !empty($st['yr']) ? (int) $st['yr'] : (int) date('Y');
+            $pdo->prepare('INSERT IGNORE INTO `student_id_counters` (`year`, `last_number`) VALUES (?, 0)')
+                ->execute([$yr]);
+            $lock = $pdo->prepare('SELECT `last_number` FROM `student_id_counters` WHERE `year` = ? FOR UPDATE');
+            $lock->execute([$yr]);
+            $next = ((int) $lock->fetchColumn()) + 1;
+
+            $pdo->prepare('UPDATE `student_id_counters` SET `last_number` = ? WHERE `year` = ?')
+                ->execute([$next, $yr]);
+
+            $sid = sprintf('%04d/%05d', $yr, $next);
+            $pdo->prepare('UPDATE `users` SET `student_id` = ? WHERE id = ?')
+                ->execute([$sid, (int) $st['id']]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
 function db(): PDO
 {
     static $pdo = null;
@@ -158,6 +196,12 @@ function db(): PDO
         if (!$hasSemesters) {
             executeSqlFile($bootstrap, __DIR__ . '/migration_v5_semesters.sql');
         }
+        // Auto-migrate v5 schema to v6 (`student_id_counters` + `users.student_id`)
+        $hasStudentCounters = (bool) $bootstrap->query("SHOW TABLES LIKE 'student_id_counters'")->fetch();
+        if (!$hasStudentCounters) {
+            executeSqlFile($bootstrap, __DIR__ . '/migration_v6_student_ids.sql');
+        }
+        backfillExistingStudentIds($bootstrap);
     }
 
     $pdo = new PDO(

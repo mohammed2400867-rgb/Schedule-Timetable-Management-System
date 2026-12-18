@@ -60,11 +60,16 @@
     <div class="welcome-strip">
       <div class="ws-av">🎓</div>
       <div>
-        <div class="ws-name">Welcome back, <?= e($user['name'] ?? $user['username'] ?? 'Student') ?>! 👋</div>
+        <div class="ws-name">
+          Welcome back, <?= e($user['name'] ?? $user['username'] ?? 'Student') ?>! 👋
+          <?php if (!empty($user['studentId'])): ?>
+            <span class="badge badge-green" style="margin-left:.4rem;font-size:.76rem;vertical-align:middle;">🆔 <?= e($user['studentId']) ?></span>
+          <?php endif; ?>
+        </div>
         <div class="ws-sub">
           <?php if (!empty($myFaculty)): ?>
             🏛️ <strong><?= e($myFaculty['code']) ?> — <?= e($myFaculty['name']) ?></strong> &bull;
-            <?= count($myCourses ?? []) ?> course<?= count($myCourses ?? []) !== 1 ? 's' : '' ?> &bull; Read-only faculty portal
+            <?= count($myCourses ?? []) ?> course<?= count($myCourses ?? []) !== 1 ? 's' : '' ?>
           <?php else: ?>
             No faculty assigned yet. Contact an administrator.
           <?php endif; ?>

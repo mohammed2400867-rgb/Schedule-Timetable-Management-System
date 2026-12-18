@@ -21,6 +21,7 @@ class User
             'name'             => $row['name'],
             'email'            => $row['email'],
             'username'         => $row['username'],
+            'studentId'        => !empty($row['student_id']) ? (string) $row['student_id'] : '',
             'role'             => $row['role'],
             'status'           => $row['status'] ?? 'active',
             'designation'      => $row['designation'] ?? '',
@@ -99,15 +100,32 @@ class User
     public static function findByEmailOrUsername(string $identifier, bool $includePassword = false): ?array
     {
         $clean = strtolower(trim($identifier));
+        $raw   = trim($identifier);
         $stmt = db()->prepare(
             'SELECT u.*, f.name AS faculty_name
              FROM `users` u
              LEFT JOIN `faculties` f ON f.id = u.faculty_id
-             WHERE u.email = ? OR u.username = ? LIMIT 1'
+             WHERE u.email = ? OR u.username = ? OR u.student_id = ? LIMIT 1'
         );
-        $stmt->execute([$clean, $clean]);
+        $stmt->execute([$clean, $clean, $raw]);
         $row = $stmt->fetch();
         return $row ? self::mapUser($row, $includePassword) : null;
+    }
+
+    public static function nextStudentId(PDO $pdo, ?int $year = null): string
+    {
+        $yr = $year ?? (int) date('Y');
+        $pdo->prepare('INSERT IGNORE INTO `student_id_counters` (`year`, `last_number`) VALUES (?, 0)')
+            ->execute([$yr]);
+
+        $stmt = $pdo->prepare('SELECT `last_number` FROM `student_id_counters` WHERE `year` = ? FOR UPDATE');
+        $stmt->execute([$yr]);
+        $next = ((int) $stmt->fetchColumn()) + 1;
+
+        $pdo->prepare('UPDATE `student_id_counters` SET `last_number` = ? WHERE `year` = ?')
+            ->execute([$next, $yr]);
+
+        return sprintf('%04d/%05d', $yr, $next);
     }
 
     public static function findByFacultyProfileId($instructorId): ?array
@@ -135,29 +153,54 @@ class User
             ? (int) $data['facultyProfileId']
             : null;
         $status = $data['status'] ?? 'active';
+        $isStudent = ($data['role'] ?? '') === ROLES['STUDENT'];
 
-        $stmt = db()->prepare(
-            'INSERT INTO `users`
-             (name, email, username, password, role, status, designation, department, faculty_id, faculty, courses, instructor_id, faculty_profile_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-        $stmt->execute([
-            trim((string) $data['name']),
-            strtolower(trim((string) $data['email'])),
-            strtolower(trim((string) $data['username'])),
-            $hashed,
-            $data['role'],
-            $status,
-            trim((string) ($data['designation'] ?? '')),
-            trim((string) ($data['department'] ?? '')),
-            $facultyId,
-            trim((string) ($data['faculty'] ?? '')),
-            $coursesJson,
-            $instructorId,
-            $facultyProfileId,
-        ]);
+        $pdo = db();
+        $startedTx = false;
+        if ($isStudent && !$pdo->inTransaction()) {
+            $pdo->beginTransaction();
+            $startedTx = true;
+        }
 
-        return self::findById((int) db()->lastInsertId());
+        try {
+            $studentId = $isStudent
+                ? (!empty($data['studentId']) ? trim((string) $data['studentId']) : self::nextStudentId($pdo))
+                : null;
+
+            $stmt = $pdo->prepare(
+                'INSERT INTO `users`
+                 (name, email, username, student_id, password, role, status, designation, department, faculty_id, faculty, courses, instructor_id, faculty_profile_id)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([
+                trim((string) $data['name']),
+                strtolower(trim((string) $data['email'])),
+                strtolower(trim((string) $data['username'])),
+                $studentId,
+                $hashed,
+                $data['role'],
+                $status,
+                trim((string) ($data['designation'] ?? '')),
+                trim((string) ($data['department'] ?? '')),
+                $facultyId,
+                trim((string) ($data['faculty'] ?? '')),
+                $coursesJson,
+                $instructorId,
+                $facultyProfileId,
+            ]);
+
+            $newId = (int) $pdo->lastInsertId();
+            if ($startedTx) {
+                $pdo->commit();
+            }
+
+            return self::findById($newId);
+        } catch (Throwable $e) {
+            if ($startedTx && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public static function updateById($id, array $updates): ?array

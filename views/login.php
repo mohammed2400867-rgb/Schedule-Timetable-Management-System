@@ -26,9 +26,9 @@
 
     <form id="login-form" novalidate>
       <div class="form-group">
-        <label class="form-label" for="identifier">Email or Username</label>
+        <label class="form-label" for="identifier">Email, Username, or Student ID</label>
         <input id="identifier" type="text" class="form-control"
-               placeholder="Enter your email or username"
+               placeholder="Enter email, username, or Student ID (e.g. 2026/00001)"
                autocomplete="username" required />
       </div>
       <div class="form-group">
