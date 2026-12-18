@@ -153,6 +153,11 @@ function db(): PDO
             encryptExistingPlaintextPasswords($bootstrap);
             executeSqlFile($bootstrap, __DIR__ . '/migration_v4.sql');
         }
+        // Auto-migrate v4 schema to v5 (`semesters` table + `schedules.semester_id`)
+        $hasSemesters = (bool) $bootstrap->query("SHOW TABLES LIKE 'semesters'")->fetch();
+        if (!$hasSemesters) {
+            executeSqlFile($bootstrap, __DIR__ . '/migration_v5_semesters.sql');
+        }
     }
 
     $pdo = new PDO(

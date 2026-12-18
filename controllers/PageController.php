@@ -9,6 +9,7 @@ class PageController
         $unreadMessageCount = ($user && $user['role'] === ROLES['INSTRUCTOR'])
             ? Message::unreadCount($user['id'])
             : 0;
+        $activeSemester = class_exists('Semester') ? Semester::findActive() : null;
         extract($data, EXTR_SKIP);
         require __DIR__ . '/../views/' . $view . '.php';
         exit;
@@ -67,6 +68,14 @@ class PageController
             'myFaculty'   => $myFaculty,
             'myCourses'   => $facId > 0 ? Course::findAll(null, $facId) : [],
             'facultyList' => $facId > 0 ? Instructor::findAll(null, $facId) : [],
+        ]);
+    }
+
+    public static function semestersPage(): void
+    {
+        self::render('semesters', [
+            'title'      => 'Semesters — Schedule Timetable Management System',
+            'activePage' => 'semesters',
         ]);
     }
 

@@ -15,6 +15,7 @@ require_once __DIR__ . '/models/Instructor.php';
 require_once __DIR__ . '/models/Room.php';
 require_once __DIR__ . '/models/Building.php';
 require_once __DIR__ . '/models/Schedule.php';
+require_once __DIR__ . '/models/Semester.php';
 require_once __DIR__ . '/models/Message.php';
 require_once __DIR__ . '/models/AuditLog.php';
 
@@ -22,6 +23,7 @@ require_once __DIR__ . '/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/CrudController.php';
 require_once __DIR__ . '/controllers/ScheduleController.php';
+require_once __DIR__ . '/controllers/SemesterController.php';
 require_once __DIR__ . '/controllers/MessageController.php';
 require_once __DIR__ . '/controllers/UserController.php';
 require_once __DIR__ . '/controllers/PageController.php';

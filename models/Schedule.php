@@ -14,6 +14,7 @@ class Schedule
 
         return [
             'id'           => (string) $row['id'],
+            'semesterId'   => !empty($row['semester_id']) ? (string) $row['semester_id'] : '',
             'instructorId' => !empty($row['instructor_id']) ? (string) $row['instructor_id'] : '',
             'facultyId'    => !empty($row['faculty_id']) ? (string) $row['faculty_id'] : '',
             'courseId'     => !empty($row['course_id']) ? (string) $row['course_id'] : '',
@@ -42,6 +43,13 @@ class Schedule
         $where = [];
         $params = [];
 
+        if (array_key_exists('semesterId', $filter)) {
+            if (!is_numeric($filter['semesterId']) || (int) $filter['semesterId'] <= 0) {
+                return [];
+            }
+            $where[] = '`semester_id` = ?';
+            $params[] = (int) $filter['semesterId'];
+        }
         if (!empty($filter['day'])) {
             $where[] = '`day` = ?';
             $params[] = $filter['day'];
@@ -106,6 +114,10 @@ class Schedule
             (int) $params['endMinutes'],
             (int) $params['startMinutes'],
         ];
+        if (!empty($params['semesterId'])) {
+            $sql .= ' AND semester_id = ?';
+            $args[] = (int) $params['semesterId'];
+        }
         if ($excludeId !== null && $excludeId > 0) {
             $sql .= ' AND id != ?';
             $args[] = $excludeId;
@@ -129,6 +141,10 @@ class Schedule
             (int) $params['endMinutes'],
             (int) $params['startMinutes'],
         ];
+        if (!empty($params['semesterId'])) {
+            $sql .= ' AND semester_id = ?';
+            $args[] = (int) $params['semesterId'];
+        }
         if ($excludeId !== null && $excludeId > 0) {
             $sql .= ' AND id != ?';
             $args[] = $excludeId;
@@ -145,11 +161,12 @@ class Schedule
     {
         $stmt = db()->prepare(
             'INSERT INTO `schedules`
-             (instructor_id, faculty_id, course_id, room_id, building_id,
+             (semester_id, instructor_id, faculty_id, course_id, room_id, building_id,
               day, instructor, faculty, course, room, building, start_time, end_time, start_minutes, end_minutes, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
+            !empty($data['semesterId']) ? (int) $data['semesterId'] : null,
             (int) $data['instructorId'],
             (int) $data['facultyId'],
             (int) $data['courseId'],

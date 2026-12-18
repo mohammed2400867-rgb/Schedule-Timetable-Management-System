@@ -24,6 +24,11 @@ class ScheduleController
     {
         $filter = [];
 
+        $activeSem = class_exists('Semester') ? Semester::findActive() : null;
+        if ($activeSem) {
+            $filter['semesterId'] = (int) $activeSem['id'];
+        }
+
         if (!empty($_GET['day']) && in_array($_GET['day'], DAYS, true)) {
             $filter['day'] = $_GET['day'];
         }
@@ -149,9 +154,15 @@ class ScheduleController
             ], 400);
         }
 
+        $activeSem  = class_exists('Semester') ? Semester::findActive() : null;
+        $semesterId = !empty($body['semesterId']) && is_numeric($body['semesterId'])
+            ? (int) $body['semesterId']
+            : ($activeSem ? (int) $activeSem['id'] : null);
+
         $conflicts = [];
 
         $instructorConflict = Schedule::findInstructorConflict([
+            'semesterId'   => $semesterId,
             'instructorId' => $instructorId,
             'day'          => $day,
             'startMinutes' => $startMinutes,
@@ -163,6 +174,7 @@ class ScheduleController
         }
 
         $roomConflict = Schedule::findRoomConflict([
+            'semesterId'   => $semesterId,
             'roomId'       => $roomId,
             'buildingId'   => $buildingId,
             'day'          => $day,
@@ -183,6 +195,7 @@ class ScheduleController
         }
 
         return [
+            'semesterId'   => $semesterId,
             'instructorId' => $instructorDoc['id'],
             'facultyId'    => $facultyDoc['id'],
             'courseId'     => $courseDoc['id'],

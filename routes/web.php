@@ -163,6 +163,35 @@ function dispatchRequest(): void
             return;
         }
 
+        // ── Semesters API (/api/semesters*) ───────────────────────────────
+        if ($path === '/api/semesters' && $method === 'GET') {
+            AuthMiddleware::requireAuthApi();
+            SemesterController::list();
+            return;
+        }
+        if ($path === '/api/semesters' && $method === 'POST') {
+            $admin = AuthMiddleware::requireAdmin();
+            SemesterController::create($admin);
+            return;
+        }
+        if (preg_match('#^/api/semesters/([^/]+)/activate$#', $path, $m) && ($method === 'POST' || $method === 'PATCH')) {
+            $admin = AuthMiddleware::requireAdmin();
+            SemesterController::activate($admin, $m[1]);
+            return;
+        }
+        if (preg_match('#^/api/semesters/([^/]+)$#', $path, $m)) {
+            if ($method === 'PUT' || $method === 'PATCH') {
+                $admin = AuthMiddleware::requireAdmin();
+                SemesterController::update($admin, $m[1]);
+                return;
+            }
+            if ($method === 'DELETE') {
+                $admin = AuthMiddleware::requireAdmin();
+                SemesterController::remove($admin, $m[1]);
+                return;
+            }
+        }
+
         // ── Admin Users & Audit Log APIs ──────────────────────────────────
         if ($path === '/api/users' && $method === 'GET') {
             AuthMiddleware::requireAdmin();
@@ -386,6 +415,11 @@ function dispatchRequest(): void
         case '/home':
             AuthMiddleware::requireAdminPage();
             PageController::homePage();
+            break;
+
+        case '/semesters':
+            AuthMiddleware::requireAdminPage();
+            PageController::semestersPage();
             break;
 
         case '/users':

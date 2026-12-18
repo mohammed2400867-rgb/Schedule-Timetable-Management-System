@@ -4,7 +4,8 @@
   $unreadBadge = (int) ($unreadMessageCount ?? 0);
   $allNav = [
     ['icon' => '🏠', 'label' => 'Dashboard',     'href' => url('/home'),          'key' => 'home',          'section' => 'Main'],
-    ['icon' => '👥', 'label' => 'Users',         'href' => url('/users'),         'key' => 'users',         'section' => 'Manage'],
+    ['icon' => '🗓️', 'label' => 'Semesters',     'href' => url('/semesters'),     'key' => 'semesters',     'section' => 'Manage'],
+    ['icon' => '👥', 'label' => 'Users',         'href' => url('/users'),         'key' => 'users'],
     ['icon' => '🏛️', 'label' => 'Faculties',     'href' => url('/faculties'),     'key' => 'faculties'],
     ['icon' => '📚', 'label' => 'Courses',       'href' => url('/courses'),       'key' => 'courses'],
     ['icon' => '👤', 'label' => 'Instructors',   'href' => url('/instructors'),   'key' => 'instructors'],
@@ -31,6 +32,11 @@
     <div class="logo-icon">📅</div>
     <div class="logo-title">SchedMS</div>
     <div class="logo-subtitle">Timetable System</div>
+    <?php if (!empty($activeSemester)): ?>
+      <div style="margin-top:.55rem;">
+        <span class="badge badge-teal" style="font-size:.66rem;">🗓️ <?= e($activeSemester['name']) ?></span>
+      </div>
+    <?php endif; ?>
   </div>
   <nav class="sidebar-nav">
     <?php $lastSec = null; ?>

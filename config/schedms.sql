@@ -99,8 +99,22 @@ CREATE TABLE IF NOT EXISTS `users` (
   CONSTRAINT `fk_users_faculty_profile` FOREIGN KEY (`faculty_profile_id`) REFERENCES `instructors` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `semesters` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(120) NOT NULL,
+  `start_date` DATE NOT NULL,
+  `end_date` DATE NOT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_semesters_name` (`name`),
+  INDEX `idx_semesters_active` (`is_active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `schedules` (
   `id` INT NOT NULL AUTO_INCREMENT,
+  `semester_id` INT NULL DEFAULT NULL,
   `instructor_id` INT NULL DEFAULT NULL,
   `faculty_id` INT NULL DEFAULT NULL,
   `course_id` INT NULL DEFAULT NULL,
@@ -120,7 +134,9 @@ CREATE TABLE IF NOT EXISTS `schedules` (
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
+  INDEX `idx_schedules_semester` (`semester_id`),
   INDEX `idx_schedules_day_time` (`day`, `start_minutes`, `end_minutes`),
+  CONSTRAINT `fk_sched_semester` FOREIGN KEY (`semester_id`) REFERENCES `semesters` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_sched_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `instructors` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_sched_faculty` FOREIGN KEY (`faculty_id`) REFERENCES `faculties` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_sched_course` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`) ON DELETE SET NULL,
