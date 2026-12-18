@@ -1,7 +1,11 @@
 /**
  * config.js — Shared frontend constants & domain definitions.
  */
-
+const ROLES = {
+  ADMIN: 'Admin',
+  INSTRUCTOR: 'Instructor',
+  STUDENT: 'Student',
+};
 
 const PROGRAMS = {
   'Computer Science': {

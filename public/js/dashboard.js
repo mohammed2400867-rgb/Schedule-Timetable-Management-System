@@ -28,7 +28,14 @@ function setupCascadingSelects() {
   }
 }
 
-
+async function refreshStats() {
+  const res = await api.get('/api/schedules/stats');
+  if (!res.ok || !res.stats) return;
+  Object.entries(res.stats).forEach(([key, count]) => {
+    const el = document.getElementById(`stat-${key}`);
+    if (el) animateCount(el, count);
+  });
+}
 
 function setupScheduleForm() {
   const form        = document.getElementById('schedule-form');
@@ -126,6 +133,8 @@ function setupScheduleForm() {
       return;
     }
 
-    
+     toast.success('✅ Schedule set successfully!');
+    form.reset();
+    await refreshStats();
   });
 }
